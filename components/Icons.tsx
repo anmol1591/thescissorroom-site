@@ -136,3 +136,11 @@ export function HomeIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function PhoneIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M7.2 3.8h2.3c.5 0 .9.3 1 .8l.7 3.1c.1.4 0 .8-.3 1.1L9.6 10c.8 1.7 2.2 3.1 3.9 3.9l1.2-1.3c.3-.3.7-.4 1.1-.3l3.1.7c.5.1.8.5.8 1v2.3c0 .6-.5 1.1-1.1 1.1C10.8 17.4 6.6 13.2 6.1 4.9c0-.6.5-1.1 1.1-1.1Z" />
+    </Svg>
+  );
+}

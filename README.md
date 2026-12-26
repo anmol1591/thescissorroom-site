@@ -2,7 +2,7 @@
 
 Next.js site for The Scissor Room, a beauty salon in Zirakpur.
 
-Business name, address, hours, phone, rating, and listing photos come from the public Google listing. Prices are not published yet.
+Business name, address, hours, phone, and listing photos come from the public Google listing. The hero and client reviews read the current Google rating and review count from the Places API when `GOOGLE_PLACES_API_KEY` is set. If the key is missing or the request fails, the site keeps the fallback values 4.7 and 238. Do not commit the API key. Salon services follow the salon services catalog. The catalog PDF is served at `/catalog/salon-services-catalog.pdf`. Prices are not shown on the site.
 
 ```bash
 rm -rf .next

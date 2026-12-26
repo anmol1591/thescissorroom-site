@@ -13,7 +13,13 @@ import { GalleryDialog } from "./GalleryDialog";
 import { ImagesIcon, PlayIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
-export function ClientFeel() {
+export function ClientFeel({
+  rating = salon.rating,
+  reviewCount = salon.reviewCount,
+}: {
+  rating?: number;
+  reviewCount?: number;
+}) {
   const [active, setActive] = useState<string | null>(null);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const visibleGallery = gallery.slice(0, 3);
@@ -25,7 +31,7 @@ export function ClientFeel() {
           <p className="kicker">What clients feel</p>
           <h2 className="display mt-3 text-5xl md:text-6xl">The room, in their words.</h2>
           <p className="mt-4 max-w-2xl text-[var(--muted)]">
-            {salon.rating} from {salon.reviewCount} Google reviews. Quotes below are from the public
+            {rating} from {reviewCount} Google reviews. Quotes below are from the public
             listing. Client videos come from the salon’s YouTube channel, which Google search links
             to this business.
           </p>

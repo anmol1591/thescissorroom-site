@@ -1,5 +1,6 @@
 import { hours, salon } from "@/lib/salon";
 import { MapIcon } from "./Icons";
+import { PhoneLink } from "./PhoneLink";
 import { Reveal } from "./Reveal";
 
 export function Location() {
@@ -11,7 +12,9 @@ export function Location() {
           <h2 className="display mt-3 text-5xl md:text-6xl">Find the room.</h2>
           <p className="mt-4 text-lg">{salon.address}</p>
           <p className="mt-2 text-[var(--muted)]">Plus code {salon.plusCode}</p>
-          <p className="mt-2 text-[var(--muted)]">{salon.phoneDisplay}</p>
+          <p className="mt-2 text-[var(--muted)]">
+            <PhoneLink />
+          </p>
           <a
             className="btn btn-primary mt-6"
             href={salon.mapsUrl}
@@ -35,7 +38,6 @@ export function Location() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm text-[var(--muted)]">{salon.hoursNote}</p>
           </div>
         </Reveal>
       </div>

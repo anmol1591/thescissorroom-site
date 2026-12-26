@@ -7,19 +7,23 @@ import { Newsletter } from "@/components/Newsletter";
 import { Offers } from "@/components/Offers";
 import { Presentation } from "@/components/Presentation";
 import { Services } from "@/components/Services";
+import { PhoneLink } from "@/components/PhoneLink";
 import { SiteHeader } from "@/components/SiteHeader";
+import { getGoogleRatings } from "@/lib/google-ratings";
 import { salon } from "@/lib/salon";
 
-export default function Home() {
+export default async function Home() {
+  const ratings = await getGoogleRatings();
+
   return (
     <>
       <SiteHeader />
       <main>
-        <Hero />
+        <Hero rating={ratings.rating} reviewCount={ratings.reviewCount} />
         <Services />
         <Presentation />
         <Offers />
-        <ClientFeel />
+        <ClientFeel rating={ratings.rating} reviewCount={ratings.reviewCount} />
         <Newsletter />
         <BookingForm />
         <Location />
@@ -28,7 +32,7 @@ export default function Home() {
         <div className="shell flex flex-col gap-3 text-sm text-[var(--muted)] md:flex-row md:items-center md:justify-between">
           <p>The Scissor Room · Zirakpur</p>
           <p>
-            <a href={`tel:${salon.phoneTel}`}>{salon.phoneDisplay}</a>
+            <PhoneLink />
             {" · "}
             <a href={salon.instagram} target="_blank" rel="noreferrer">
               Instagram

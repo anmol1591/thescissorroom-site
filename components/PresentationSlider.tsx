@@ -104,12 +104,12 @@ export function PresentationSlider() {
         }}
       >
         {presentationServices.map((service) => (
-          <article key={service.name} className="card presentation-card presentation-slide overflow-hidden">
+          <article key={service.name} className="presentation-card presentation-slide">
             <img src={service.image} alt={service.name} />
-            <div className="p-6">
-              <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-2)]">Newly added</p>
-              <h3 className="display mt-3 text-3xl">{service.name}</h3>
-              <p className="mt-3 text-[var(--muted)]">{service.detail}</p>
+            <div className="presentation-card-copy slider-card-copy">
+              <p className="slider-kicker slider-kicker-gold">Newly added</p>
+              <h3 className="display slider-title">{service.name}</h3>
+              <p className="slider-detail">{service.detail}</p>
             </div>
           </article>
         ))}

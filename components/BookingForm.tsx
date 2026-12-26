@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { presentationServices } from "@/lib/presentation";
-import { salon, services } from "@/lib/salon";
+import { salon, serviceCategories } from "@/lib/salon";
 import { DateField, ServiceField, TimeField } from "./BookingPickers";
 import { CalendarIcon, ChatIcon } from "./Icons";
 import { Reveal } from "./Reveal";
@@ -34,7 +34,10 @@ export function BookingForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const serviceGroups = useMemo(
     () => [
-      { label: "Salon services", options: services.map((service) => service.name) },
+      ...serviceCategories.map((category) => ({
+        label: category.name,
+        options: category.items.map((item) => item.bookingName),
+      })),
       { label: "Newly added", options: presentationServices.map((service) => service.name) },
     ],
     [],

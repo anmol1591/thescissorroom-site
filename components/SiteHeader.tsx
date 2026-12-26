@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { salon } from "@/lib/salon";
+import { SiteLogo } from "./SiteLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
@@ -116,8 +117,13 @@ export function SiteHeader() {
   return (
     <header className={`site-header${overHero ? " over-hero" : ""}${scrolled ? " is-scrolled" : ""}${open ? " menu-open" : ""}`}>
       <div className="shell flex items-center justify-between gap-3 py-3">
-        <a href="#top" className="display text-2xl tracking-wide" onClick={(event) => goToSection(event, "#top")}>
-          The Scissor Room
+        <a
+          href="#top"
+          className="site-logo-link"
+          aria-label="The Scissor Room"
+          onClick={(event) => goToSection(event, "#top")}
+        >
+          <SiteLogo />
         </a>
         <div className="flex items-center gap-3">
           <ThemeToggle />

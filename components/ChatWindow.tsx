@@ -7,6 +7,7 @@ import { ChatIcon, CloseIcon, SendIcon } from "./Icons";
 type ChatMessage = { id?: string; sender: "guest" | "room"; body: string };
 
 const storageKey = "scissor-chat-id";
+const pendingPrefix = "pending-";
 const welcomeMessage: ChatMessage = {
   sender: "room",
   body: "Welcome to The Scissor Room. Chat replies are available from 9 AM to 8 PM India time.",
@@ -20,10 +21,15 @@ export function ChatWindow() {
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const messageCount = useRef(0);
+  const conversationIdRef = useRef<string | null>(null);
+  const sendChain = useRef(Promise.resolve());
 
   useEffect(() => {
     const saved = window.localStorage.getItem(storageKey);
-    if (saved) setConversationId(saved);
+    if (saved) {
+      conversationIdRef.current = saved;
+      setConversationId(saved);
+    }
   }, []);
 
   useEffect(() => {
@@ -46,6 +52,7 @@ export function ChatWindow() {
         const body = (await response.json()) as { messages?: ChatMessage[]; cleared?: boolean };
         if (body.cleared) {
           window.localStorage.removeItem(storageKey);
+          conversationIdRef.current = null;
           setConversationId(null);
           setMessages([welcomeMessage]);
           setDraft("");
@@ -53,7 +60,7 @@ export function ChatWindow() {
           return;
         }
         if (!body.messages?.length) return;
-        setMessages((current) => (sameMessages(current, body.messages ?? []) ? current : body.messages ?? current));
+        setMessages((current) => mergeServerMessages(current, body.messages ?? []));
       } finally {
         inFlight = false;
       }
@@ -72,29 +79,47 @@ export function ChatWindow() {
     };
   }, [open, conversationId]);
 
-  async function onSubmit(event: FormEvent) {
+  function onSubmit(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
+    const pendingId = `${pendingPrefix}${crypto.randomUUID()}`;
     setError("");
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ conversationId, text }),
-    });
-    const body = (await response.json()) as {
-      conversationId?: string;
-      messages?: ChatMessage[];
-      error?: string;
-    };
-    if (!response.ok || !body.conversationId) {
-      setError(body.error || "Could not send this message.");
-      return;
-    }
-    window.localStorage.setItem(storageKey, body.conversationId);
-    setConversationId(body.conversationId);
-    setMessages(body.messages ?? []);
     setDraft("");
+    setMessages((current) => [...current, { id: pendingId, sender: "guest", body: text }]);
+    sendChain.current = sendChain.current.then(() => persistMessage(text, pendingId)).catch(() => undefined);
+  }
+
+  async function persistMessage(text: string, pendingId: string) {
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ conversationId: conversationIdRef.current, text }),
+      });
+      const body = (await response.json()) as {
+        conversationId?: string;
+        messages?: ChatMessage[];
+        error?: string;
+      };
+      if (!response.ok || !body.conversationId) {
+        setMessages((current) => current.filter((message) => message.id !== pendingId));
+        setDraft((current) => current || text);
+        setError(body.error || "Could not send this message.");
+        return;
+      }
+      conversationIdRef.current = body.conversationId;
+      window.localStorage.setItem(storageKey, body.conversationId);
+      setConversationId(body.conversationId);
+      setMessages((current) => {
+        const remainingPending = current.filter((message) => isPending(message) && message.id !== pendingId);
+        return [...(body.messages ?? []), ...remainingPending];
+      });
+    } catch {
+      setMessages((current) => current.filter((message) => message.id !== pendingId));
+      setDraft((current) => current || text);
+      setError("Could not send this message.");
+    }
   }
 
   return (
@@ -167,7 +192,20 @@ export function ChatWindow() {
   );
 }
 
+function isPending(message: ChatMessage) {
+  return Boolean(message.id?.startsWith(pendingPrefix));
+}
+
 function sameMessages(current: ChatMessage[], next: ChatMessage[]) {
   if (current.length !== next.length) return false;
   return current.every((message, index) => message.id === next[index]?.id && message.body === next[index]?.body);
+}
+
+function mergeServerMessages(current: ChatMessage[], server: ChatMessage[]) {
+  const pending = current.filter(isPending);
+  if (!pending.length) return sameMessages(current, server) ? current : server;
+  const confirmedGuests = current.filter((message) => message.sender === "guest" && !isPending(message)).length;
+  const serverGuests = server.filter((message) => message.sender === "guest").length;
+  const absorbed = Math.max(0, serverGuests - confirmedGuests);
+  return [...server, ...pending.slice(absorbed)];
 }
