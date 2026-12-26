@@ -42,10 +42,12 @@ export function DateField({
   value,
   min,
   onChange,
+  invalid = false,
 }: {
   value: string;
   min: string;
   onChange: (value: string) => void;
+  invalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(() => parseKey(value || min));
@@ -82,8 +84,10 @@ export function DateField({
       <input type="hidden" name="date" value={value} />
       <button
         type="button"
-        className="picker-trigger"
+        className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
+        aria-invalid={invalid || undefined}
+        aria-required="true"
         onClick={() => setOpen((current) => !current)}
         data-testid="date-trigger"
       >
@@ -149,9 +153,11 @@ export function DateField({
 export function TimeField({
   value,
   onChange,
+  invalid = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  invalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -177,8 +183,10 @@ export function TimeField({
       <input type="hidden" name="time" value={value} />
       <button
         type="button"
-        className="picker-trigger"
+        className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
+        aria-invalid={invalid || undefined}
+        aria-required="true"
         onClick={() => setOpen((current) => !current)}
         data-testid="time-trigger"
       >
@@ -215,10 +223,12 @@ export function ServiceField({
   groups,
   value,
   onChange,
+  invalid = false,
 }: {
   groups: { label: string; options: string[] }[];
   value: string[];
   onChange: (value: string[]) => void;
+  invalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -253,9 +263,11 @@ export function ServiceField({
       ))}
       <button
         type="button"
-        className="picker-trigger"
+        className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
         aria-haspopup="listbox"
+        aria-invalid={invalid || undefined}
+        aria-required="true"
         onClick={() => setOpen((current) => !current)}
         data-testid="service-trigger"
       >

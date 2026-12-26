@@ -423,6 +423,18 @@ textarea:focus {
   color: var(--accent);
 }
 
+.booking-field.is-invalid,
+.booking-field.is-invalid .required-mark {
+  color: #f87171;
+}
+
+.booking-field.is-invalid input,
+.booking-field.is-invalid input:focus,
+.booking-field.is-invalid .picker-trigger,
+.booking-field.is-invalid .picker-trigger.is-invalid {
+  border-color: #f87171;
+}
+
 .picker-pop {
   position: absolute;
   z-index: 8;

@@ -8,6 +8,18 @@ import { CalendarIcon, ChatIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
 type Status = "idle" | "error" | "sent";
+type RequiredField = "name" | "phone" | "email" | "service" | "date" | "time";
+
+const requiredFields: RequiredField[] = ["name", "phone", "email", "service", "date", "time"];
+
+function RequiredMark() {
+  return (
+    <span className="required-mark" aria-hidden="true">
+      {" "}
+      *
+    </span>
+  );
+}
 
 export function BookingForm() {
   const [status, setStatus] = useState<Status>("idle");
@@ -16,8 +28,10 @@ export function BookingForm() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [invalid, setInvalid] = useState<Partial<Record<RequiredField, boolean>>>({});
   const [sending, setSending] = useState(false);
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const serviceGroups = useMemo(
     () => [
       { label: "Salon services", options: services.map((service) => service.name) },
@@ -32,6 +46,14 @@ export function BookingForm() {
     return `${now.getFullYear()}-${month}-${day}`;
   }, []);
 
+  function fieldClass(field: RequiredField) {
+    return `booking-field grid gap-2 text-sm${invalid[field] ? " is-invalid" : ""}`;
+  }
+
+  function clearInvalid(field: RequiredField) {
+    setInvalid((current) => (current[field] ? { ...current, [field]: false } : current));
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -44,13 +66,26 @@ export function BookingForm() {
     const timeValue = String(data.get("time") || time).trim();
     const notes = String(data.get("notes") || "").trim();
     const phoneDigits = phone.replace(/\D/g, "");
+    const missing: Partial<Record<RequiredField, boolean>> = {
+      name: !name,
+      phone: !phone,
+      email: !email,
+      service: !service,
+      date: !dateValue,
+      time: !timeValue,
+    };
 
-    if (!name || !phone || !email || !service || !dateValue || !timeValue) {
-      setStatus("error");
-      setMessage("Please add your name, phone, email, at least one service, date, and time.");
-      queueMicrotask(() => statusRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    if (requiredFields.some((field) => missing[field])) {
+      setInvalid(missing);
+      setStatus("idle");
+      setMessage("");
+      queueMicrotask(() =>
+        formRef.current?.querySelector(".booking-field.is-invalid")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
       return;
     }
+
+    setInvalid({});
 
     if (phoneDigits.length < 10) {
       setStatus("error");
@@ -136,31 +171,101 @@ export function BookingForm() {
           </p>
         </Reveal>
         <Reveal delay={80}>
-          <form className="card grid gap-4 p-6" onSubmit={onSubmit} data-testid="booking-form" noValidate>
-            <label className="grid gap-2 text-sm">
-              Name
-              <input name="name" autoComplete="name" required />
+          <form ref={formRef} className="card grid gap-4 p-6" onSubmit={onSubmit} data-testid="booking-form" noValidate>
+            <label className={fieldClass("name")}>
+              <span>
+                Name
+                <RequiredMark />
+              </span>
+              <input
+                name="name"
+                autoComplete="name"
+                required
+                aria-required="true"
+                aria-invalid={invalid.name || undefined}
+                onInput={(event) => {
+                  if (event.currentTarget.value.trim()) clearInvalid("name");
+                }}
+              />
             </label>
-            <label className="grid gap-2 text-sm">
-              Phone
-              <input name="phone" autoComplete="tel" inputMode="tel" required />
+            <label className={fieldClass("phone")}>
+              <span>
+                Phone
+                <RequiredMark />
+              </span>
+              <input
+                name="phone"
+                autoComplete="tel"
+                inputMode="tel"
+                required
+                aria-required="true"
+                aria-invalid={invalid.phone || undefined}
+                onInput={(event) => {
+                  if (event.currentTarget.value.trim()) clearInvalid("phone");
+                }}
+              />
             </label>
-            <label className="grid gap-2 text-sm">
-              Email
-              <input name="email" type="email" autoComplete="email" required />
+            <label className={fieldClass("email")}>
+              <span>
+                Email
+                <RequiredMark />
+              </span>
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                aria-required="true"
+                aria-invalid={invalid.email || undefined}
+                onInput={(event) => {
+                  if (event.currentTarget.value.trim()) clearInvalid("email");
+                }}
+              />
             </label>
-            <div className="grid gap-2 text-sm">
-              Services
-              <ServiceField groups={serviceGroups} value={selectedServices} onChange={setSelectedServices} />
+            <div className={fieldClass("service")}>
+              <span>
+                Services
+                <RequiredMark />
+              </span>
+              <ServiceField
+                groups={serviceGroups}
+                value={selectedServices}
+                invalid={Boolean(invalid.service)}
+                onChange={(next) => {
+                  setSelectedServices(next);
+                  if (next.length) clearInvalid("service");
+                }}
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-2 text-sm">
-                Date
-                <DateField value={date} min={today} onChange={setDate} />
+              <label className={fieldClass("date")}>
+                <span>
+                  Date
+                  <RequiredMark />
+                </span>
+                <DateField
+                  value={date}
+                  min={today}
+                  invalid={Boolean(invalid.date)}
+                  onChange={(next) => {
+                    setDate(next);
+                    if (next) clearInvalid("date");
+                  }}
+                />
               </label>
-              <label className="grid gap-2 text-sm">
-                Time
-                <TimeField value={time} onChange={setTime} />
+              <label className={fieldClass("time")}>
+                <span>
+                  Time
+                  <RequiredMark />
+                </span>
+                <TimeField
+                  value={time}
+                  invalid={Boolean(invalid.time)}
+                  onChange={(next) => {
+                    setTime(next);
+                    if (next) clearInvalid("time");
+                  }}
+                />
               </label>
             </div>
             <label className="grid gap-2 text-sm">
