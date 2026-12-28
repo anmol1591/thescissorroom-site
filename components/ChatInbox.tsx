@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { SendIcon, TrashIcon } from "./Icons";
 
 type Conversation = {
@@ -17,79 +17,106 @@ type Message = {
   created_at: string;
 };
 
-export function ChatInbox() {
-  const [key, setKey] = useState("");
+async function readJson<T>(response: Response) {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    return {} as T;
+  }
+}
+
+export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
+  const [key, setKey] = useState(initialKey);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
 
-  async function loadInbox(nextKey = key) {
-    const response = await fetch(`/api/chat/inbox${nextKey ? `?key=${encodeURIComponent(nextKey)}` : ""}`);
-    const body = (await response.json()) as { conversations?: Conversation[]; error?: string };
-    if (!response.ok) {
-      setError(body.error || "Could not open the inbox.");
-      return;
+  const loadInbox = useCallback(async (nextKey: string) => {
+    try {
+      const response = await fetch(`/api/chat/inbox${nextKey ? `?key=${encodeURIComponent(nextKey)}` : ""}`);
+      const body = await readJson<{ conversations?: Conversation[]; error?: string }>(response);
+      if (!response.ok) {
+        setConversations([]);
+        setError(body.error || `Could not open the inbox. (${response.status})`);
+        return;
+      }
+      setError("");
+      setConversations(body.conversations ?? []);
+    } catch {
+      setConversations([]);
+      setError("Could not open the inbox.");
     }
-    setError("");
-    setConversations(body.conversations ?? []);
-  }
+  }, []);
 
   async function openConversation(id: string) {
     setActiveId(id);
-    const response = await fetch(
-      `/api/chat/inbox?conversationId=${encodeURIComponent(id)}${key ? `&key=${encodeURIComponent(key)}` : ""}`,
-    );
-    const body = (await response.json()) as { messages?: Message[]; error?: string };
-    if (!response.ok) {
-      setError(body.error || "Could not open this conversation.");
-      return;
+    try {
+      const response = await fetch(
+        `/api/chat/inbox?conversationId=${encodeURIComponent(id)}${key ? `&key=${encodeURIComponent(key)}` : ""}`,
+      );
+      const body = await readJson<{ messages?: Message[]; error?: string }>(response);
+      if (!response.ok) {
+        setError(body.error || `Could not open this conversation. (${response.status})`);
+        return;
+      }
+      setError("");
+      setMessages(body.messages ?? []);
+    } catch {
+      setError("Could not open this conversation.");
     }
-    setMessages(body.messages ?? []);
   }
 
   useEffect(() => {
-    void loadInbox("");
-  }, []);
+    void loadInbox(initialKey);
+  }, [initialKey, loadInbox]);
 
   async function onReply(event: FormEvent) {
     event.preventDefault();
     if (!activeId || !draft.trim()) return;
-    const response = await fetch(`/api/chat/inbox${key ? `?key=${encodeURIComponent(key)}` : ""}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ conversationId: activeId, text: draft }),
-    });
-    const body = (await response.json()) as { messages?: Message[]; error?: string };
-    if (!response.ok) {
-      setError(body.error || "Could not send this reply.");
-      return;
+    try {
+      const response = await fetch(`/api/chat/inbox${key ? `?key=${encodeURIComponent(key)}` : ""}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ conversationId: activeId, text: draft }),
+      });
+      const body = await readJson<{ messages?: Message[]; error?: string }>(response);
+      if (!response.ok) {
+        setError(body.error || `Could not send this reply. (${response.status})`);
+        return;
+      }
+      setDraft("");
+      setError("");
+      setMessages(body.messages ?? []);
+      await loadInbox(key);
+    } catch {
+      setError("Could not send this reply.");
     }
-    setDraft("");
-    setError("");
-    setMessages(body.messages ?? []);
-    await loadInbox();
   }
 
   async function clearChat() {
     if (!activeId) return;
     const confirmed = window.confirm("Clear this chat from the inbox and the visitor chat window?");
     if (!confirmed) return;
-    const response = await fetch(
-      `/api/chat/inbox?conversationId=${encodeURIComponent(activeId)}${key ? `&key=${encodeURIComponent(key)}` : ""}`,
-      { method: "DELETE" },
-    );
-    const body = (await response.json()) as { error?: string };
-    if (!response.ok) {
-      setError(body.error || "Could not clear this chat.");
-      return;
+    try {
+      const response = await fetch(
+        `/api/chat/inbox?conversationId=${encodeURIComponent(activeId)}${key ? `&key=${encodeURIComponent(key)}` : ""}`,
+        { method: "DELETE" },
+      );
+      const body = await readJson<{ error?: string }>(response);
+      if (!response.ok) {
+        setError(body.error || `Could not clear this chat. (${response.status})`);
+        return;
+      }
+      setActiveId(null);
+      setMessages([]);
+      setDraft("");
+      setError("");
+      await loadInbox(key);
+    } catch {
+      setError("Could not clear this chat.");
     }
-    setActiveId(null);
-    setMessages([]);
-    setDraft("");
-    setError("");
-    await loadInbox();
   }
 
   return (

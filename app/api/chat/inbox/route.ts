@@ -17,14 +17,19 @@ export async function GET(request: Request) {
   if (!inboxKeyAllowed(requestKey(request))) {
     return NextResponse.json({ error: "Inbox key required." }, { status: 401 });
   }
-  const conversationId = new URL(request.url).searchParams.get("conversationId") ?? "";
-  if (conversationId) {
-    if (!isConversationId(conversationId)) {
-      return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+  try {
+    const conversationId = new URL(request.url).searchParams.get("conversationId") ?? "";
+    if (conversationId) {
+      if (!isConversationId(conversationId)) {
+        return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+      }
+      return NextResponse.json({ messages: await listMessages(conversationId) });
     }
-    return NextResponse.json({ messages: await listMessages(conversationId) });
+    return NextResponse.json({ conversations: await listConversations() });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not open the inbox.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-  return NextResponse.json({ conversations: await listConversations() });
 }
 
 export async function POST(request: Request) {

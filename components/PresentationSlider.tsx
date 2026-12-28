@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { presentationServices } from "@/lib/presentation";
 import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
@@ -107,7 +108,14 @@ export function PresentationSlider() {
       >
         {presentationServices.map((service) => (
           <article key={service.name} className="presentation-card presentation-slide">
-            <img src={service.image} alt={service.name} />
+            <div className="presentation-card-media">
+              <Image
+                src={service.image}
+                alt={service.name}
+                fill
+                sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 30vw"
+              />
+            </div>
             <div className="presentation-card-copy slider-card-copy">
               <p className="slider-kicker slider-kicker-gold">Newly added</p>
               <h3 className="display slider-title">{service.name}</h3>

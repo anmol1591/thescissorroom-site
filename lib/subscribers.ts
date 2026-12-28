@@ -47,10 +47,12 @@ export async function saveSubscriber(emailInput: string) {
        returning id, email, unsubscribe_token, status, subscribed_at, unsubscribed_at`,
       [email, token],
     );
-    return created[0];
+    return { subscriber: created[0], alreadySubscribed: false };
   }
 
-  if (current.status === "subscribed") return current;
+  if (current.status === "subscribed") {
+    return { subscriber: current, alreadySubscribed: true };
+  }
 
   const token = newToken();
   const restored = await sql<Subscriber>(
@@ -63,7 +65,7 @@ export async function saveSubscriber(emailInput: string) {
      returning id, email, unsubscribe_token, status, subscribed_at, unsubscribed_at`,
     [email, token],
   );
-  return restored[0];
+  return { subscriber: restored[0], alreadySubscribed: false };
 }
 
 export async function unsubscribeByToken(token: string) {
@@ -83,4 +85,11 @@ export async function listActiveSubscribers() {
   return sql<Pick<Subscriber, "email" | "unsubscribe_token">>(
     "select email, unsubscribe_token from subscribers where status = 'subscribed' order by subscribed_at asc",
   );
+}
+
+export async function countActiveSubscribers() {
+  const rows = await sql<{ count: string | number }>(
+    "select count(*)::int as count from subscribers where status = 'subscribed'",
+  );
+  return Number(rows[0]?.count ?? 0);
 }

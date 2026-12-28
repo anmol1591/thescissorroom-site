@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { presentationCover, presentationPdf } from "@/lib/presentation";
 import { DownloadIcon } from "./Icons";
 import { PresentationSlider } from "./PresentationSlider";
@@ -9,7 +10,14 @@ export function Presentation() {
       <div className="shell">
         <Reveal>
           <div className="presentation-hero">
-            <img src={presentationCover} alt="A treatment at The Scissor Room" />
+            <div className="presentation-hero-media">
+              <Image
+                src={presentationCover}
+                alt="A treatment at The Scissor Room"
+                fill
+                sizes="(max-width: 859px) 92vw, 36vw"
+              />
+            </div>
             <div>
               <p className="kicker">Newly added</p>
               <h2 className="display mt-3 text-5xl md:text-6xl">Aesthetics & PMU Services</h2>

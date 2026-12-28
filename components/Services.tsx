@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { catalogCover, catalogDownloadName, catalogPdf } from "@/lib/salon";
 import { CatalogSlider } from "./CatalogSlider";
 import { DownloadIcon } from "./Icons";
@@ -17,7 +18,14 @@ export function Services() {
         </Reveal>
         <Reveal>
           <div className="catalog-hero mt-8">
-            <img src={catalogCover} alt="The Scissor Room salon services catalog cover" />
+            <div className="catalog-hero-media">
+              <Image
+                src={catalogCover}
+                alt="The Scissor Room salon services catalog cover"
+                fill
+                sizes="(max-width: 859px) 92vw, 42vw"
+              />
+            </div>
             <div>
               <p className="kicker">Salon catalog</p>
               <h3 className="display mt-3 text-4xl">Salon Services Catalog</h3>

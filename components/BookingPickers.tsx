@@ -81,13 +81,21 @@ export function DateField({
 
   return (
     <div className="picker" ref={rootRef}>
-      <input type="hidden" name="date" value={value} />
+      <input
+        className="picker-value"
+        type="text"
+        name="date"
+        value={value}
+        readOnly
+        tabIndex={-1}
+        aria-label="Date"
+        aria-required="true"
+        aria-invalid={invalid || undefined}
+      />
       <button
         type="button"
         className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
-        aria-invalid={invalid || undefined}
-        aria-required="true"
         onClick={() => setOpen((current) => !current)}
         data-testid="date-trigger"
       >
@@ -180,13 +188,21 @@ export function TimeField({
 
   return (
     <div className="picker" ref={rootRef}>
-      <input type="hidden" name="time" value={value} />
+      <input
+        className="picker-value"
+        type="text"
+        name="time"
+        value={value}
+        readOnly
+        tabIndex={-1}
+        aria-label="Time"
+        aria-required="true"
+        aria-invalid={invalid || undefined}
+      />
       <button
         type="button"
         className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
-        aria-invalid={invalid || undefined}
-        aria-required="true"
         onClick={() => setOpen((current) => !current)}
         data-testid="time-trigger"
       >
@@ -261,13 +277,21 @@ export function ServiceField({
       {value.map((service) => (
         <input key={service} type="hidden" name="service" value={service} />
       ))}
+      <input
+        className="picker-value"
+        type="text"
+        value={value.join(", ")}
+        readOnly
+        tabIndex={-1}
+        aria-label="Services"
+        aria-required="true"
+        aria-invalid={invalid || undefined}
+      />
       <button
         type="button"
         className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-invalid={invalid || undefined}
-        aria-required="true"
         onClick={() => setOpen((current) => !current)}
         data-testid="service-trigger"
       >

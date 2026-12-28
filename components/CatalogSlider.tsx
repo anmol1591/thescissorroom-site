@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { catalogPdf, serviceCategories } from "@/lib/salon";
 import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
@@ -107,7 +108,14 @@ export function CatalogSlider() {
       >
         {serviceCategories.map((category) => (
           <article key={category.name} className="presentation-card presentation-slide catalog-slide">
-            <img src={category.image} alt={category.imageAlt} />
+            <div className="presentation-card-media">
+              <Image
+                src={category.image}
+                alt={category.imageAlt}
+                fill
+                sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 30vw"
+              />
+            </div>
             <div className="presentation-card-copy slider-card-copy">
               <p className="slider-kicker slider-kicker-gold">Salon catalog</p>
               <h3 className="display slider-title">{category.name}</h3>

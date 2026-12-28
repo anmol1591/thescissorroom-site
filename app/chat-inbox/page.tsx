@@ -6,6 +6,11 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function ChatInboxPage() {
-  return <ChatInbox />;
+export default async function ChatInboxPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ key?: string }>;
+}) {
+  const { key } = await searchParams;
+  return <ChatInbox initialKey={typeof key === "string" ? key : ""} />;
 }
