@@ -35,12 +35,9 @@ export function ClientFeel({
   const [active, setActive] = useState<string | null>(null);
   const [reviewVideoOn, setReviewVideoOn] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
-  const [galleryExpanded, setGalleryExpanded] = useState(false);
   const reviewTrack = useRef<HTMLDivElement>(null);
   const videoTrack = useRef<HTMLDivElement>(null);
-  const galleryRestTrack = useRef<HTMLDivElement>(null);
   const visibleGallery = gallery.slice(0, DESKTOP_GALLERY_PREVIEW);
-  const restGallery = gallery.slice(MOBILE_GALLERY_PREVIEW);
   const videoCount = 1 + clientVideos.length;
   const videosUseDesktopSlider = videoCount > DESKTOP_VIDEO_ROW;
 
@@ -52,16 +49,11 @@ export function ClientFeel({
     scrollTrack(videoTrack.current, ".video-slide", direction);
   }
 
-  function scrollGalleryRest(direction: number) {
-    scrollTrack(galleryRestTrack.current, ".gallery-rest-slide", direction);
-  }
-
   function showMoreGallery() {
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      setGalleryExpanded(true);
-      return;
-    }
-    setGalleryIndex(DESKTOP_GALLERY_PREVIEW);
+    const previewCount = window.matchMedia("(max-width: 767px)").matches
+      ? MOBILE_GALLERY_PREVIEW
+      : DESKTOP_GALLERY_PREVIEW;
+    setGalleryIndex(previewCount);
   }
 
   return (
@@ -235,51 +227,10 @@ export function ClientFeel({
               </Reveal>
             ))}
           </div>
-          {galleryExpanded && restGallery.length > 0 && (
-            <div className="gallery-rest mt-6" data-testid="gallery-rest">
-              <div className="gallery-rest-track" ref={galleryRestTrack} data-testid="gallery-rest-track">
-                {restGallery.map((item, index) => {
-                  const galleryItemIndex = index + MOBILE_GALLERY_PREVIEW;
-                  return (
-                    <button
-                      key={item.src}
-                      type="button"
-                      className="gallery-thumb gallery-rest-slide"
-                      onClick={() => setGalleryIndex(galleryItemIndex)}
-                      data-testid="gallery-rest-thumb"
-                    >
-                      <span className="relative block aspect-[3/4] overflow-hidden rounded-2xl">
-                        <Image src={item.src} alt={item.alt} fill className="object-cover" />
-                      </span>
-                      <span className="mt-2 block text-left text-xs text-[var(--muted)]">{item.caption}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="gallery-rest-nav">
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => scrollGalleryRest(-1)}
-                  aria-label="Previous gallery photo"
-                >
-                  <ArrowLeftIcon />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => scrollGalleryRest(1)}
-                  aria-label="Next gallery photo"
-                >
-                  <ArrowRightIcon />
-                </button>
-              </div>
-            </div>
-          )}
           {gallery.length > MOBILE_GALLERY_PREVIEW && (
             <button
               type="button"
-              className={`btn btn-primary mt-6${galleryExpanded ? " gallery-more-expanded" : ""}`}
+              className="btn btn-primary mt-6"
               onClick={showMoreGallery}
               data-testid="gallery-more"
             >
