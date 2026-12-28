@@ -3,11 +3,13 @@
 import { FormEvent, useState } from "react";
 import { MailIcon } from "./Icons";
 import { Reveal } from "./Reveal";
+import { ThankYouDialog } from "./ThankYouDialog";
 
 export function Newsletter() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "error" | "sent">("idle");
   const [message, setMessage] = useState("");
+  const [thanks, setThanks] = useState("");
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -26,7 +28,7 @@ export function Newsletter() {
         return;
       }
       setStatus("sent");
-      setMessage("You are subscribed.");
+      setThanks("You are subscribed.");
       setEmail("");
     } catch {
       setStatus("error");
@@ -62,11 +64,12 @@ export function Newsletter() {
                 <MailIcon />
                 Subscribe
               </button>
-              {status !== "idle" && (
-                <p role="status" className={status === "error" ? "text-red-400" : "text-[var(--accent)]"}>
+              {status === "error" && (
+                <p role="status" className="text-red-400">
                   {message}
                 </p>
               )}
+              {thanks && <ThankYouDialog message={thanks} onClose={() => setThanks("")} />}
             </form>
           </div>
         </Reveal>

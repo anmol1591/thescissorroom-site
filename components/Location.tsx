@@ -11,7 +11,6 @@ export function Location() {
           <p className="kicker">Location</p>
           <h2 className="display mt-3 text-5xl md:text-6xl">Find the room.</h2>
           <p className="mt-4 text-lg">{salon.address}</p>
-          <p className="mt-2 text-[var(--muted)]">Plus code {salon.plusCode}</p>
           <p className="mt-2 text-[var(--muted)]">
             <PhoneLink />
           </p>
@@ -20,12 +19,11 @@ export function Location() {
             href={salon.mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            data-testid="open-map"
+            data-testid="open-location"
           >
             <MapIcon />
-            Open Google Map
+            Open location
           </a>
-          <p className="mt-3 text-sm text-[var(--muted)]">The map opens in a separate window.</p>
         </Reveal>
         <Reveal delay={80}>
           <div className="card p-6">

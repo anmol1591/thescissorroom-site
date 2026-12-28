@@ -6,6 +6,7 @@ import { salon, serviceCategories } from "@/lib/salon";
 import { DateField, ServiceField, TimeField } from "./BookingPickers";
 import { CalendarIcon, ChatIcon } from "./Icons";
 import { Reveal } from "./Reveal";
+import { ThankYouDialog } from "./ThankYouDialog";
 
 type Status = "idle" | "error" | "sent";
 type RequiredField = "name" | "phone" | "email" | "service" | "date" | "time";
@@ -24,6 +25,7 @@ function RequiredMark() {
 export function BookingForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
+  const [thanks, setThanks] = useState("");
   const [bookingText, setBookingText] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -148,7 +150,7 @@ export function BookingForm() {
 
       setBookingText(text);
       setStatus("sent");
-      setMessage(
+      setThanks(
         body.emailed
           ? body.confirmation || "Your appointment is confirmed!"
           : `${body.confirmation ? `${body.confirmation}\n\n` : ""}${body.message || "Booking saved. Email is not connected yet. Send it on WhatsApp so the salon receives it."}`,
@@ -279,15 +281,12 @@ export function BookingForm() {
               <CalendarIcon />
               {sending ? "Sending booking" : "Send booking"}
             </button>
-            {status !== "idle" && (
-              <p
-                ref={statusRef}
-                role="status"
-                className={`booking-status whitespace-pre-line ${status === "error" ? "text-red-400" : "text-[var(--accent)]"}`}
-              >
+            {status === "error" && (
+              <p ref={statusRef} role="status" className="booking-status whitespace-pre-line text-red-400">
                 {message}
               </p>
             )}
+            {thanks && <ThankYouDialog message={thanks} onClose={() => setThanks("")} />}
             {bookingText && status !== "idle" && (
               <a
                 className="btn btn-ghost"

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Manrope } from "next/font/google";
+import { Cormorant_Garamond, Ubuntu } from "next/font/google";
 import "./globals.css";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const ubuntu = Ubuntu({
+  variable: "--font-ubuntu",
   subsets: ["latin"],
+  weight: ["300", "400", "500", "700"],
 });
 
 const cormorant = Cormorant_Garamond({
@@ -27,7 +28,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body
-        className={`${manrope.variable} ${cormorant.variable} antialiased`}
+        className={`${ubuntu.variable} ${cormorant.variable} antialiased`}
         suppressHydrationWarning
       >
         {children}

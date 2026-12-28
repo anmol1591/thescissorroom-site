@@ -4,7 +4,6 @@ export const salon = {
   tagline: "Full-service beauty salon specializing in professional haircuts and quality nail treatments.",
   address:
     "First Floor, Pooja Plazzio, Unit No. 36-37, Ambala - Chandigarh Expy, Zirakpur, Gazipur, Punjab 140603, India",
-  plusCode: "JRQF+2P Zirakpur, Punjab, India",
   phoneDisplay: "+91 62395 90818",
   phoneTel: "+916239590818",
   whatsapp: "https://wa.me/916239590818",

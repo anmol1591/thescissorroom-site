@@ -44,7 +44,7 @@ html[data-theme="light"] {
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-gold: var(--accent-2);
-  --font-sans: var(--font-manrope);
+  --font-sans: var(--font-ubuntu);
   --font-display: var(--font-cormorant);
 }
 
@@ -70,7 +70,7 @@ body {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-manrope), sans-serif;
+  font-family: var(--font-ubuntu), sans-serif;
   transition: background 0.45s ease, color 0.45s ease;
 }
 
@@ -1069,10 +1069,108 @@ body.menu-open [data-testid="chat-window"] {
 
 .menu-call {
   margin-top: clamp(0.35rem, 1.2dvh, 0.8rem);
-  font-family: var(--font-manrope), sans-serif !important;
+  font-family: var(--font-ubuntu), sans-serif !important;
   font-size: 0.95rem !important;
   line-height: 1.2 !important;
   letter-spacing: 0.04em;
+}
+
+.thankyou-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  overflow: hidden;
+  font-family: var(--font-ubuntu), sans-serif;
+}
+
+.thankyou-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(18px);
+  cursor: pointer;
+}
+
+.thankyou-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, 100%);
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(82dvh, 42rem);
+  overflow: hidden;
+  text-align: center;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
+  box-shadow: var(--shadow);
+}
+
+.thankyou-body {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 2.75rem 1.75rem 2rem;
+}
+
+.thankyou-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.thankyou-close:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.thankyou-logo {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 1.1rem;
+}
+
+.thankyou-logo img {
+  width: auto;
+  height: 4.75rem;
+}
+
+.thankyou-logo-dark {
+  display: none;
+}
+
+html[data-theme="light"] .thankyou-logo-light {
+  display: none;
+}
+
+html[data-theme="light"] .thankyou-logo-dark {
+  display: block;
+}
+
+.thankyou-message {
+  margin: 0;
+  max-width: 100%;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  color: var(--text);
 }
 
 .gallery-thumb {
