@@ -70,26 +70,47 @@ export async function saveSubscriber(emailInput: string) {
 
 export async function unsubscribeByToken(token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
-  const rows = await sql<Subscriber>(
-    `update subscribers
-     set status = 'unsubscribed',
-         unsubscribed_at = coalesce(unsubscribed_at, now())
-     where unsubscribe_token = $1
-     returning id, email, unsubscribe_token, status, subscribed_at, unsubscribed_at`,
-    [token],
-  );
-  return rows[0] ?? null;
+  try {
+    const rows = await sql<Subscriber>(
+      `update subscribers
+       set status = 'unsubscribed',
+           unsubscribed_at = coalesce(unsubscribed_at, now())
+       where unsubscribe_token = $1
+       returning id, email, unsubscribe_token, status, subscribed_at, unsubscribed_at`,
+      [token],
+    );
+    return rows[0] ?? null;
+  } catch (error) {
+    if (isBuildMissingTable(error)) return null;
+    throw error;
+  }
+}
+
+function isBuildMissingTable(error: unknown) {
+  const building =
+    process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
+  return building && Boolean(error && typeof error === "object" && "code" in error && error.code === "42P01");
 }
 
 export async function listActiveSubscribers() {
-  return sql<Pick<Subscriber, "email" | "unsubscribe_token">>(
-    "select email, unsubscribe_token from subscribers where status = 'subscribed' order by subscribed_at asc",
-  );
+  try {
+    return await sql<Pick<Subscriber, "email" | "unsubscribe_token">>(
+      "select email, unsubscribe_token from subscribers where status = 'subscribed' order by subscribed_at asc",
+    );
+  } catch (error) {
+    if (isBuildMissingTable(error)) return [];
+    throw error;
+  }
 }
 
 export async function countActiveSubscribers() {
-  const rows = await sql<{ count: string | number }>(
-    "select count(*)::int as count from subscribers where status = 'subscribed'",
-  );
-  return Number(rows[0]?.count ?? 0);
+  try {
+    const rows = await sql<{ count: string | number }>(
+      "select count(*)::int as count from subscribers where status = 'subscribed'",
+    );
+    return Number(rows[0]?.count ?? 0);
+  } catch (error) {
+    if (isBuildMissingTable(error)) return 0;
+    throw error;
+  }
 }

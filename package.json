@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "env -u TURBOPACK -u IS_TURBOPACK_TEST next dev",
-    "build": "env -u TURBOPACK -u IS_TURBOPACK_TEST next build && node scripts/migrate.mjs",
+    "build": "node scripts/migrate.mjs && env -u TURBOPACK -u IS_TURBOPACK_TEST next build",
     "start": "next start",
     "lint": "eslint"
   },
