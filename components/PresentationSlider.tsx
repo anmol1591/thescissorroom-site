@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { presentationServices } from "@/lib/presentation";
 import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
+import { useVisibleTrackHeight } from "./useVisibleTrackHeight";
 
 function perViewFor(width: number) {
   if (width >= 1024) return 3;
@@ -15,6 +16,7 @@ export function PresentationSlider() {
   const [index, setIndex] = useState(0);
   const [perView, setPerView] = useState(3);
   const maxIndex = Math.max(0, presentationServices.length - perView);
+  useVisibleTrackHeight(trackRef, index, perView);
 
   useEffect(() => {
     function update() {

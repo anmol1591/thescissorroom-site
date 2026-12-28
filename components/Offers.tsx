@@ -45,8 +45,12 @@ export function Offers() {
               <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">Booking</p>
               <h3 className="display mt-3 text-3xl">Appointments</h3>
               <p className="mt-3 text-[var(--muted)]">
-                The Google listing books through WhatsApp at {salon.phoneDisplay}.
+                Reserve your chair in seconds. Choose your service and preferred time, or reach us on WhatsApp at{" "}
+                <a href={`tel:${salon.phoneTel}`}>{salon.phoneDisplay}</a>.
               </p>
+              <a className="btn btn-primary mt-6" href="#book" data-testid="book-appointment">
+                Book an Appointment
+              </a>
             </article>
           </Reveal>
         </div>
