@@ -319,6 +319,13 @@ export const reviewHighlights = [
   "Had a wonderful experience with the facial waxing service!",
 ];
 
+export const googleReviewVideo = {
+  src: "/videos/google-review.mp4",
+  poster: "/images/google-review-video.jpg",
+  title: "Google review video",
+  meta: "Video · Dec 2026",
+};
+
 export const clientVideos = [
   {
     id: "7TosCE1ZynM",

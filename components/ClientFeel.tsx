@@ -1,16 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   clientVideos,
   gallery,
+  googleReviewVideo,
   reviewHighlights,
   reviews,
   salon,
 } from "@/lib/salon";
 import { GalleryDialog } from "./GalleryDialog";
-import { ImagesIcon, PlayIcon } from "./Icons";
+import { ArrowLeftIcon, ArrowRightIcon, ImagesIcon, PlayIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
 export function ClientFeel({
@@ -21,8 +22,18 @@ export function ClientFeel({
   reviewCount?: number;
 }) {
   const [active, setActive] = useState<string | null>(null);
+  const [reviewVideoOn, setReviewVideoOn] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+  const reviewTrack = useRef<HTMLDivElement>(null);
   const visibleGallery = gallery.slice(0, 3);
+
+  function scrollReviews(direction: number) {
+    const track = reviewTrack.current;
+    if (!track) return;
+    const slide = track.querySelector<HTMLElement>(".review-slide");
+    const amount = (slide?.offsetWidth ?? track.clientWidth) + 16;
+    track.scrollBy({ left: direction * amount, behavior: "smooth" });
+  }
 
   return (
     <section id="clients" className="section">
@@ -32,8 +43,7 @@ export function ClientFeel({
           <h2 className="display mt-3 text-5xl md:text-6xl">The room, in their words.</h2>
           <p className="mt-4 max-w-2xl text-[var(--muted)]">
             {rating} from {reviewCount} Google reviews. Quotes below are from the public
-            listing. Client videos come from the salon’s YouTube channel, which Google search links
-            to this business.
+            listing. Client videos, including a Google Maps review video, are in the section below.
           </p>
         </Reveal>
 
@@ -51,53 +61,114 @@ export function ClientFeel({
           </div>
         </div>
 
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
-          {reviews.map((review, index) => (
-            <Reveal key={review.name} delay={index * 70}>
-              <article className="card h-full p-6">
+        <div className="review-board mt-10">
+          <div className="review-track" ref={reviewTrack} data-testid="review-track">
+            {reviews.map((review) => (
+              <article key={review.name} className="card review-slide h-full p-6">
                 <p className="text-[var(--accent-2)]">★★★★★</p>
                 <p className="mt-4 text-lg leading-relaxed">“{review.quote}”</p>
                 <p className="mt-5 font-semibold">{review.name}</p>
                 <p className="text-sm text-[var(--muted)]">{review.meta}</p>
               </article>
-            </Reveal>
-          ))}
+            ))}
+          </div>
+          <div className="review-slider-nav">
+            <button type="button" className="btn btn-ghost" onClick={() => scrollReviews(-1)} aria-label="Previous review">
+              <ArrowLeftIcon />
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => scrollReviews(1)} aria-label="Next review">
+              <ArrowRightIcon />
+            </button>
+          </div>
         </div>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-2">
-          {clientVideos.map((video) => (
-            <Reveal key={video.id}>
-              <article className="card overflow-hidden">
-                {active === video.id ? (
-                  <iframe
-                    className="aspect-video w-full"
-                    src={`https://www.youtube.com/embed/${video.id}?autoplay=1`}
-                    title={video.title}
-                    allow="autoplay; encrypted-media"
-                    allowFullScreen
+        <div className="mt-12" data-testid="client-videos">
+          <Reveal>
+            <p className="kicker">Client videos</p>
+            <h3 className="display mt-3 text-4xl">Hear from the chair.</h3>
+          </Reveal>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            <Reveal>
+              <article className="card overflow-hidden" data-testid="google-review-video">
+                {reviewVideoOn ? (
+                  <video
+                    className="review-video"
+                    src={googleReviewVideo.src}
+                    poster={googleReviewVideo.poster}
+                    controls
+                    autoPlay
+                    playsInline
                   />
                 ) : (
                   <button
                     type="button"
-                    className="relative block aspect-video w-full"
-                    onClick={() => setActive(video.id)}
+                    className="review-video-play"
+                    data-testid="video-thumb"
+                    onClick={() => setReviewVideoOn(true)}
                   >
-                    <Image src={video.poster} alt={video.title} fill className="object-cover" />
+                    <Image
+                      src={googleReviewVideo.poster}
+                      alt={googleReviewVideo.title}
+                      fill
+                      sizes="(max-width: 767px) 92vw, 30vw"
+                      className="object-cover object-[center_28%]"
+                    />
                     <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
                       <span className="inline-flex items-center gap-2">
                         <PlayIcon />
-                        Play client video
+                        Play review video
                       </span>
                     </span>
                   </button>
                 )}
                 <div className="p-5">
-                  <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">YouTube · client video</p>
-                  <h3 className="mt-2 text-lg font-semibold">{video.title}</h3>
+                  <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">Google review video</p>
+                  <h3 className="mt-2 text-lg font-semibold">{googleReviewVideo.title}</h3>
+                  <p className="text-sm text-[var(--muted)]">{googleReviewVideo.meta}</p>
                 </div>
               </article>
             </Reveal>
-          ))}
+            {clientVideos.map((video) => (
+              <Reveal key={video.id}>
+                <article className="card overflow-hidden" data-testid="client-video-card">
+                  {active === video.id ? (
+                    <iframe
+                      className="client-video-player"
+                      src={`https://www.youtube.com/embed/${video.id}?autoplay=1`}
+                      title={video.title}
+                      allow="autoplay; encrypted-media"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className="client-video-thumb"
+                      data-testid="video-thumb"
+                      onClick={() => setActive(video.id)}
+                    >
+                      <Image
+                        src={video.poster}
+                        alt={video.title}
+                        fill
+                        sizes="(max-width: 767px) 92vw, 30vw"
+                        className="object-cover"
+                      />
+                      <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
+                        <span className="inline-flex items-center gap-2">
+                          <PlayIcon />
+                          Play client video
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                  <div className="p-5">
+                    <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">YouTube · client video</p>
+                    <h3 className="mt-2 text-lg font-semibold">{video.title}</h3>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
+          </div>
         </div>
 
         <div className="mt-12">
