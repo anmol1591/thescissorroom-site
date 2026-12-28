@@ -52,6 +52,27 @@ export function SiteHeader() {
   }, []);
 
   useEffect(() => {
+    const header = document.querySelector(".site-header");
+    if (!header) return;
+
+    const syncHeaderHeight = () => {
+      document.documentElement.style.setProperty(
+        "--header-height",
+        `${Math.ceil(header.getBoundingClientRect().height)}px`,
+      );
+    };
+
+    syncHeaderHeight();
+    const observer = new ResizeObserver(syncHeaderHeight);
+    observer.observe(header);
+    window.addEventListener("resize", syncHeaderHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", syncHeaderHeight);
+    };
+  }, []);
+
+  useEffect(() => {
     function onScroll() {
       if (document.documentElement.classList.contains("menu-locked")) return;
       setOverHero(window.scrollY < window.innerHeight * 0.72);
