@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { catalogPdf, serviceCategories } from "@/lib/salon";
-import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
+import { ArrowLeftIcon, ArrowRightIcon, CatalogIcon } from "./Icons";
 import { useVisibleTrackHeight } from "./useVisibleTrackHeight";
 
 function perViewFor(width: number) {
@@ -132,6 +132,7 @@ export function CatalogSlider() {
                 rel="noreferrer"
                 data-testid="open-catalog-card"
               >
+                <CatalogIcon />
                 Open catalogue
               </a>
             </div>

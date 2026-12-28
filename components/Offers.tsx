@@ -1,5 +1,5 @@
 import { salon } from "@/lib/salon";
-import { ChatIcon } from "./Icons";
+import { CalendarIcon, ChatIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
 export function Offers() {
@@ -49,6 +49,7 @@ export function Offers() {
                 <a href={`tel:${salon.phoneTel}`}>{salon.phoneDisplay}</a>.
               </p>
               <a className="btn btn-primary mt-6" href="#book" data-testid="book-appointment">
+                <CalendarIcon />
                 Book an Appointment
               </a>
             </article>

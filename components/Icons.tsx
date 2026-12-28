@@ -13,7 +13,7 @@ function Svg({ children, className }: IconProps & { children: ReactNode }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="2.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -114,6 +114,15 @@ export function ArrowRightIcon(props: IconProps) {
   return (
     <Svg {...props}>
       <path d="M9 5.5 15.5 12 9 18.5" />
+    </Svg>
+  );
+}
+
+export function CatalogIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4.5 6.2h6A2.3 2.3 0 0 1 12.8 8.5V19H6.8A2.3 2.3 0 0 0 4.5 16.7V6.2Z" />
+      <path d="M19.5 6.2h-6A2.3 2.3 0 0 0 11.2 8.5V19h6a2.3 2.3 0 0 0 2.3-2.3V6.2Z" />
     </Svg>
   );
 }

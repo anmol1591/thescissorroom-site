@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { catalogCover, catalogDownloadName, catalogPdf } from "@/lib/salon";
 import { CatalogSlider } from "./CatalogSlider";
-import { DownloadIcon } from "./Icons";
+import { CatalogIcon, DownloadIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
 export function Services() {
@@ -40,6 +40,7 @@ export function Services() {
                   rel="noreferrer"
                   data-testid="open-catalog"
                 >
+                  <CatalogIcon />
                   Open catalog
                 </a>
                 <a
