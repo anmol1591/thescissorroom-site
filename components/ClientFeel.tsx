@@ -14,6 +14,17 @@ import { GalleryDialog } from "./GalleryDialog";
 import { ArrowLeftIcon, ArrowRightIcon, ImagesIcon, PlayIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
+const DESKTOP_VIDEO_ROW = 3;
+const DESKTOP_GALLERY_PREVIEW = 3;
+const MOBILE_GALLERY_PREVIEW = 2;
+
+function scrollTrack(track: HTMLDivElement | null, slideSelector: string, direction: number) {
+  if (!track) return;
+  const slide = track.querySelector<HTMLElement>(slideSelector);
+  const amount = (slide?.offsetWidth ?? track.clientWidth) + 16;
+  track.scrollBy({ left: direction * amount, behavior: "smooth" });
+}
+
 export function ClientFeel({
   rating = salon.rating,
   reviewCount = salon.reviewCount,
@@ -24,15 +35,33 @@ export function ClientFeel({
   const [active, setActive] = useState<string | null>(null);
   const [reviewVideoOn, setReviewVideoOn] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+  const [galleryExpanded, setGalleryExpanded] = useState(false);
   const reviewTrack = useRef<HTMLDivElement>(null);
-  const visibleGallery = gallery.slice(0, 3);
+  const videoTrack = useRef<HTMLDivElement>(null);
+  const galleryRestTrack = useRef<HTMLDivElement>(null);
+  const visibleGallery = gallery.slice(0, DESKTOP_GALLERY_PREVIEW);
+  const restGallery = gallery.slice(MOBILE_GALLERY_PREVIEW);
+  const videoCount = 1 + clientVideos.length;
+  const videosUseDesktopSlider = videoCount > DESKTOP_VIDEO_ROW;
 
   function scrollReviews(direction: number) {
-    const track = reviewTrack.current;
-    if (!track) return;
-    const slide = track.querySelector<HTMLElement>(".review-slide");
-    const amount = (slide?.offsetWidth ?? track.clientWidth) + 16;
-    track.scrollBy({ left: direction * amount, behavior: "smooth" });
+    scrollTrack(reviewTrack.current, ".review-slide", direction);
+  }
+
+  function scrollVideos(direction: number) {
+    scrollTrack(videoTrack.current, ".video-slide", direction);
+  }
+
+  function scrollGalleryRest(direction: number) {
+    scrollTrack(galleryRestTrack.current, ".gallery-rest-slide", direction);
+  }
+
+  function showMoreGallery() {
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      setGalleryExpanded(true);
+      return;
+    }
+    setGalleryIndex(DESKTOP_GALLERY_PREVIEW);
   }
 
   return (
@@ -82,13 +111,18 @@ export function ClientFeel({
           </div>
         </div>
 
-        <div className="mt-12" data-testid="client-videos">
+        <div
+          className={`mt-12${videosUseDesktopSlider ? " video-board-slider" : ""}`}
+          data-testid="client-videos"
+          data-video-count={videoCount}
+          data-desktop-slider={videosUseDesktopSlider ? "true" : "false"}
+        >
           <Reveal>
             <p className="kicker">Client videos</p>
             <h3 className="display mt-3 text-4xl">Hear from the chair.</h3>
           </Reveal>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <Reveal>
+          <div className="video-track mt-6" ref={videoTrack} data-testid="video-track">
+            <Reveal className="video-slide">
               <article className="card overflow-hidden" data-testid="google-review-video">
                 {reviewVideoOn ? (
                   <video
@@ -110,7 +144,7 @@ export function ClientFeel({
                       src={googleReviewVideo.poster}
                       alt={googleReviewVideo.title}
                       fill
-                      sizes="(max-width: 767px) 92vw, 30vw"
+                      sizes="(max-width: 767px) 86vw, 30vw"
                       className="object-cover object-[center_28%]"
                     />
                     <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
@@ -129,7 +163,7 @@ export function ClientFeel({
               </article>
             </Reveal>
             {clientVideos.map((video) => (
-              <Reveal key={video.id}>
+              <Reveal key={video.id} className="video-slide">
                 <article className="card overflow-hidden" data-testid="client-video-card">
                   {active === video.id ? (
                     <iframe
@@ -150,7 +184,7 @@ export function ClientFeel({
                         src={video.poster}
                         alt={video.title}
                         fill
-                        sizes="(max-width: 767px) 92vw, 30vw"
+                        sizes="(max-width: 767px) 86vw, 30vw"
                         className="object-cover"
                       />
                       <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
@@ -169,6 +203,14 @@ export function ClientFeel({
               </Reveal>
             ))}
           </div>
+          <div className="video-slider-nav" data-testid="video-slider-nav">
+            <button type="button" className="btn btn-ghost" onClick={() => scrollVideos(-1)} aria-label="Previous video">
+              <ArrowLeftIcon />
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => scrollVideos(1)} aria-label="Next video">
+              <ArrowRightIcon />
+            </button>
+          </div>
         </div>
 
         <div className="mt-12">
@@ -176,9 +218,9 @@ export function ClientFeel({
             <p className="kicker">Gallery</p>
             <h3 className="display mt-3 text-4xl">Open a photo.</h3>
           </Reveal>
-          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="gallery-preview mt-6" data-testid="gallery-preview">
             {visibleGallery.map((item, index) => (
-              <Reveal key={item.src} delay={index * 40}>
+              <Reveal key={item.src} delay={index * 40} className="gallery-preview-item">
                 <button
                   type="button"
                   className="gallery-thumb"
@@ -193,11 +235,52 @@ export function ClientFeel({
               </Reveal>
             ))}
           </div>
-          {gallery.length > 3 && (
+          {galleryExpanded && restGallery.length > 0 && (
+            <div className="gallery-rest mt-6" data-testid="gallery-rest">
+              <div className="gallery-rest-track" ref={galleryRestTrack} data-testid="gallery-rest-track">
+                {restGallery.map((item, index) => {
+                  const galleryItemIndex = index + MOBILE_GALLERY_PREVIEW;
+                  return (
+                    <button
+                      key={item.src}
+                      type="button"
+                      className="gallery-thumb gallery-rest-slide"
+                      onClick={() => setGalleryIndex(galleryItemIndex)}
+                      data-testid="gallery-rest-thumb"
+                    >
+                      <span className="relative block aspect-[3/4] overflow-hidden rounded-2xl">
+                        <Image src={item.src} alt={item.alt} fill className="object-cover" />
+                      </span>
+                      <span className="mt-2 block text-left text-xs text-[var(--muted)]">{item.caption}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="gallery-rest-nav">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => scrollGalleryRest(-1)}
+                  aria-label="Previous gallery photo"
+                >
+                  <ArrowLeftIcon />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => scrollGalleryRest(1)}
+                  aria-label="Next gallery photo"
+                >
+                  <ArrowRightIcon />
+                </button>
+              </div>
+            </div>
+          )}
+          {gallery.length > MOBILE_GALLERY_PREVIEW && (
             <button
               type="button"
-              className="btn btn-primary mt-6"
-              onClick={() => setGalleryIndex(3)}
+              className={`btn btn-primary mt-6${galleryExpanded ? " gallery-more-expanded" : ""}`}
+              onClick={showMoreGallery}
               data-testid="gallery-more"
             >
               <ImagesIcon />
