@@ -1,5 +1,10 @@
 import Link from "next/link";
 
+export const metadata = {
+  title: "Local preview",
+  robots: { index: false, follow: false },
+};
+
 export default function PreviewPage() {
   return (
     <main

@@ -1,22 +1,16 @@
 import { NextResponse } from "next/server";
 import {
   clearConversation,
-  inboxKeyAllowed,
   isConversationId,
   listConversations,
   listMessages,
   saveStaffReply,
 } from "@/lib/chat";
-
-function requestKey(request: Request) {
-  const url = new URL(request.url);
-  return url.searchParams.get("key") ?? request.headers.get("x-chat-key");
-}
+import { authorizeStaff } from "@/lib/staff-auth";
 
 export async function GET(request: Request) {
-  if (!inboxKeyAllowed(requestKey(request))) {
-    return NextResponse.json({ error: "Inbox key required." }, { status: 401 });
-  }
+  const auth = authorizeStaff(request);
+  if (!auth.ok) return auth.response;
   try {
     const conversationId = new URL(request.url).searchParams.get("conversationId") ?? "";
     if (conversationId) {
@@ -26,16 +20,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ messages: await listMessages(conversationId) });
     }
     return NextResponse.json({ conversations: await listConversations() });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not open the inbox.";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Could not open the inbox." }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
-  if (!inboxKeyAllowed(requestKey(request))) {
-    return NextResponse.json({ error: "Inbox key required." }, { status: 401 });
-  }
+  const auth = authorizeStaff(request);
+  if (!auth.ok) return auth.response;
   let conversationId = "";
   let text = "";
   try {
@@ -52,14 +44,17 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not send this reply.";
     const status = message.includes("not found") ? 404 : 400;
-    return NextResponse.json({ error: message }, { status });
+    const safe =
+      status === 404 || message.startsWith("Write") || message.startsWith("Keep") || message.startsWith("Chat replies")
+        ? message
+        : "Could not send this reply.";
+    return NextResponse.json({ error: safe }, { status: safe === message ? status : 500 });
   }
 }
 
 export async function DELETE(request: Request) {
-  if (!inboxKeyAllowed(requestKey(request))) {
-    return NextResponse.json({ error: "Inbox key required." }, { status: 401 });
-  }
+  const auth = authorizeStaff(request);
+  if (!auth.ok) return auth.response;
   const conversationId = new URL(request.url).searchParams.get("conversationId") ?? "";
   try {
     await clearConversation(conversationId);
@@ -67,6 +62,9 @@ export async function DELETE(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not clear this chat.";
     const status = message.includes("not found") ? 404 : 400;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json(
+      { error: status === 404 ? "Conversation not found." : "Could not clear this chat." },
+      { status },
+    );
   }
 }

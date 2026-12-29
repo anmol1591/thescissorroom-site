@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { gallery } from "@/lib/salon";
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from "./Icons";
 
@@ -23,6 +23,31 @@ function slotFor(offset: number) {
 export function GalleryDialog({ index, onClose, onIndex }: GalleryDialogProps) {
   const total = gallery.length;
   const current = gallery[index];
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+
+  function go(direction: number) {
+    onIndex((index + direction + total) % total);
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    swipeStart.current = { x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+    go(dx < 0 ? 1 : -1);
+  }
+
+  function onPointerCancel() {
+    swipeStart.current = null;
+  }
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -53,11 +78,17 @@ export function GalleryDialog({ index, onClose, onIndex }: GalleryDialogProps) {
           type="button"
           className="gallery-arrow gallery-arrow-prev"
           aria-label="Previous photo"
-          onClick={() => onIndex((index - 1 + total) % total)}
+          onClick={() => go(-1)}
         >
           <ArrowLeftIcon />
         </button>
-        <div className="gallery-deck">
+        <div
+          className="gallery-deck"
+          data-testid="gallery-deck"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+        >
           {gallery.map((item, itemIndex) => {
             let offset = itemIndex - index;
             if (offset > total / 2) offset -= total;
@@ -73,7 +104,7 @@ export function GalleryDialog({ index, onClose, onIndex }: GalleryDialogProps) {
           type="button"
           className="gallery-arrow gallery-arrow-next"
           aria-label="Next photo"
-          onClick={() => onIndex((index + 1) % total)}
+          onClick={() => go(1)}
         >
           <ArrowRightIcon />
         </button>

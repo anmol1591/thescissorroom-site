@@ -7,10 +7,11 @@ import { ChatIcon, CloseIcon, SendIcon } from "./Icons";
 type ChatMessage = { id?: string; sender: "guest" | "room"; body: string };
 
 const storageKey = "scissor-chat-id";
+const tokenKey = "scissor-chat-token";
 const pendingPrefix = "pending-";
 const welcomeMessage: ChatMessage = {
   sender: "room",
-  body: "Welcome to The Scissor Room. Chat replies are available from 9 AM to 8 PM India time.",
+  body: "Welcome to The Scissor Room. Chat replies are available from 10:30 AM to 7:30 PM India time.",
 };
 
 export function ChatWindow() {
@@ -22,13 +23,19 @@ export function ChatWindow() {
   const endRef = useRef<HTMLDivElement>(null);
   const messageCount = useRef(0);
   const conversationIdRef = useRef<string | null>(null);
+  const guestTokenRef = useRef<string | null>(null);
   const sendChain = useRef(Promise.resolve());
 
   useEffect(() => {
     const saved = window.localStorage.getItem(storageKey);
-    if (saved) {
+    const savedToken = window.localStorage.getItem(tokenKey);
+    if (saved && savedToken) {
       conversationIdRef.current = saved;
+      guestTokenRef.current = savedToken;
       setConversationId(saved);
+    } else {
+      window.localStorage.removeItem(storageKey);
+      window.localStorage.removeItem(tokenKey);
     }
   }, []);
 
@@ -47,12 +54,16 @@ export function ChatWindow() {
       if (inFlight || document.hidden) return;
       inFlight = true;
       try {
-        const response = await fetch(`/api/chat?conversationId=${encodeURIComponent(conversationId ?? "")}`);
+        const response = await fetch(`/api/chat?conversationId=${encodeURIComponent(conversationId ?? "")}`, {
+          headers: guestTokenRef.current ? { "x-chat-guest": guestTokenRef.current } : undefined,
+        });
         if (!response.ok || cancelled) return;
         const body = (await response.json()) as { messages?: ChatMessage[]; cleared?: boolean };
         if (body.cleared) {
           window.localStorage.removeItem(storageKey);
+          window.localStorage.removeItem(tokenKey);
           conversationIdRef.current = null;
+          guestTokenRef.current = null;
           setConversationId(null);
           setMessages([welcomeMessage]);
           setDraft("");
@@ -95,21 +106,28 @@ export function ChatWindow() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ conversationId: conversationIdRef.current, text }),
+        body: JSON.stringify({
+          conversationId: conversationIdRef.current,
+          guestToken: guestTokenRef.current,
+          text,
+        }),
       });
       const body = (await response.json()) as {
         conversationId?: string;
+        guestToken?: string;
         messages?: ChatMessage[];
         error?: string;
       };
-      if (!response.ok || !body.conversationId) {
+      if (!response.ok || !body.conversationId || !body.guestToken) {
         setMessages((current) => current.filter((message) => message.id !== pendingId));
         setDraft((current) => current || text);
         setError(body.error || "Could not send this message.");
         return;
       }
       conversationIdRef.current = body.conversationId;
+      guestTokenRef.current = body.guestToken;
       window.localStorage.setItem(storageKey, body.conversationId);
+      window.localStorage.setItem(tokenKey, body.guestToken);
       setConversationId(body.conversationId);
       setMessages((current) => {
         const remainingPending = current.filter((message) => isPending(message) && message.id !== pendingId);
@@ -143,7 +161,7 @@ export function ChatWindow() {
             <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: "var(--line)" }}>
               <div>
                 <p className="font-semibold">The Scissor Room</p>
-                <p className="text-xs text-[var(--muted)]">Replies 9 AM–8 PM India time</p>
+                <p className="text-xs text-[var(--muted)]">Replies 10:30 AM–7:30 PM India time</p>
               </div>
               <button type="button" className="btn btn-ghost min-h-10 px-3" onClick={() => setOpen(false)}>
                 <CloseIcon />

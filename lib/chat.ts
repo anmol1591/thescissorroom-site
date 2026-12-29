@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { sql } from "@/lib/db";
 
 export type ChatSender = "guest" | "room";
@@ -34,25 +35,44 @@ export function isChatReplyHours(now = new Date()) {
   const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
   const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
   const minutes = hour * 60 + minute;
-  return minutes >= 9 * 60 && minutes < 20 * 60;
+  return minutes >= 10 * 60 + 30 && minutes < 19 * 60 + 30;
 }
 
 export function automaticReply(now = new Date()) {
   if (isChatReplyHours(now)) {
-    return "Thanks for writing to The Scissor Room. We have your message and will reply here between 9 AM and 8 PM.";
+    return "Thanks for writing to The Scissor Room. We have your message and will reply here between 10:30 AM and 7:30 PM.";
   }
-  return "Thanks for writing. Chat replies are available from 9 AM to 8 PM India time. Your message is saved. You can also WhatsApp the salon.";
+  return "Thanks for writing. Chat replies are available from 10:30 AM to 7:30 PM India time. Your message is saved. You can also WhatsApp the salon.";
+}
+
+function newGuestToken() {
+  return randomBytes(32).toString("hex");
+}
+
+export function isGuestToken(value: string) {
+  return /^[a-f0-9]{64}$/.test(value);
 }
 
 export async function createConversation() {
-  const rows = await sql<{ id: string }>(
-    "insert into chat_conversations default values returning id",
+  const guestToken = newGuestToken();
+  const rows = await sql<{ id: string; guest_token: string }>(
+    "insert into chat_conversations (guest_token) values ($1) returning id, guest_token",
+    [guestToken],
   );
-  return rows[0].id;
+  return { conversationId: rows[0].id, guestToken: rows[0].guest_token };
 }
 
 export async function conversationExists(id: string) {
   const rows = await sql<{ id: string }>("select id from chat_conversations where id = $1", [id]);
+  return Boolean(rows[0]);
+}
+
+export async function guestOwnsConversation(id: string, guestToken: string) {
+  if (!isConversationId(id) || !isGuestToken(guestToken)) return false;
+  const rows = await sql<{ id: string }>(
+    "select id from chat_conversations where id = $1 and guest_token = $2",
+    [id, guestToken],
+  );
   return Boolean(rows[0]);
 }
 
@@ -77,20 +97,34 @@ export async function addMessage(conversationId: string, sender: ChatSender, bod
   return rows[0];
 }
 
-export async function saveGuestMessage(conversationId: string | null, body: string) {
+export async function saveGuestMessage(
+  conversationId: string | null,
+  guestToken: string | null,
+  body: string,
+) {
   const text = body.trim();
   if (!text) throw new Error("Write a message.");
   if (text.length > 1000) throw new Error("Keep the message under 1000 characters.");
 
   let id = conversationId && isConversationId(conversationId) ? conversationId : null;
-  if (!id || !(await conversationExists(id))) id = await createConversation();
+  let token = guestToken && isGuestToken(guestToken) ? guestToken : null;
+  if (!id || !token || !(await guestOwnsConversation(id, token))) {
+    const created = await createConversation();
+    id = created.conversationId;
+    token = created.guestToken;
+  }
 
   const previous = await listMessages(id);
   await addMessage(id, "guest", text);
   if (!previous.some((message) => message.sender === "guest")) {
     await addMessage(id, "room", automaticReply());
   }
-  return { conversationId: id, messages: await listMessages(id), repliesOpen: isChatReplyHours() };
+  return {
+    conversationId: id,
+    guestToken: token,
+    messages: await listMessages(id),
+    repliesOpen: isChatReplyHours(),
+  };
 }
 
 export async function saveStaffReply(conversationId: string, body: string) {
@@ -101,7 +135,7 @@ export async function saveStaffReply(conversationId: string, body: string) {
   if (!text) throw new Error("Write a reply.");
   if (text.length > 1000) throw new Error("Keep the reply under 1000 characters.");
   if (!isChatReplyHours()) {
-    throw new Error("Chat replies can be sent from 9 AM to 8 PM India time.");
+    throw new Error("Chat replies can be sent from 10:30 AM to 7:30 PM India time.");
   }
   await addMessage(conversationId, "room", text);
   return listMessages(conversationId);
@@ -133,8 +167,22 @@ export async function listConversations() {
   );
 }
 
+function keysMatch(provided: string, expected: string) {
+  const left = Buffer.from(provided);
+  const right = Buffer.from(expected);
+  if (left.length !== right.length) {
+    timingSafeEqual(right, right);
+    return false;
+  }
+  return timingSafeEqual(left, right);
+}
+
 export function inboxKeyAllowed(provided: string | null) {
   const expected = process.env.CHAT_INBOX_KEY?.trim() ?? "";
   if (!expected) return process.env.NODE_ENV !== "production";
-  return Boolean(provided) && provided === expected;
+  return Boolean(provided) && keysMatch(provided ?? "", expected);
+}
+
+export function staffRequestKey(request: Request) {
+  return request.headers.get("x-chat-key");
 }

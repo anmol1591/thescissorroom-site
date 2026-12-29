@@ -7,8 +7,6 @@ export const salon = {
   phoneDisplay: "+91 62395 90818",
   phoneTel: "+916239590818",
   whatsapp: "https://wa.me/916239590818",
-  rating: 4.7,
-  reviewCount: 238,
   mapsUrl:
     "https://www.google.com/maps/place/The+Scissor+Room/@30.6375891,76.8243726,17z/data=!3m1!4b1!4m6!3m5!1s0x390feb7dba004b11:0x68fd9da628d22107!8m2!3d30.6375891!4d76.8243726!16s%2Fg%2F11xt4s9dqs",
   instagram: "https://www.instagram.com/the.scissor.room/",

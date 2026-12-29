@@ -25,14 +25,11 @@ export function mailFromAddress() {
   return process.env.SMTP_FROM?.trim() || bookingFromEmail;
 }
 
-export function publicOrigin(request: Request) {
-  const configured = process.env.SITE_URL?.trim();
-  if (configured) return configured.replace(/\/$/, "");
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const host = forwardedHost || request.headers.get("host") || new URL(request.url).host;
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const proto = forwardedProto || (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-  return `${proto}://${host}`;
+export function siteOrigin() {
+  const configured = process.env.SITE_URL?.trim().replace(/\/$/, "") ?? "";
+  if (configured) return configured;
+  if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
+  return "";
 }
 
 export function unsubscribeUrl(origin: string, token: string) {

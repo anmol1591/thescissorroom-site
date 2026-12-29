@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { BOOKING_SLOT_UNAVAILABLE, bookingTimeSlots } from "@/lib/booking-slots";
 
 const weekdays = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -33,10 +35,7 @@ function formatTime(value: string) {
   return `${hour12}:${minute} ${suffix}`;
 }
 
-const timeSlots = Array.from({ length: 24 }, (_, index) => {
-  const minutes = 9 * 60 + index * 30;
-  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-});
+const timeSlots = bookingTimeSlots;
 
 export function DateField({
   value,
@@ -162,12 +161,15 @@ export function TimeField({
   value,
   onChange,
   invalid = false,
+  fullSlots = [],
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  fullSlots?: string[];
 }) {
   const [open, setOpen] = useState(false);
+  const [tip, setTip] = useState<{ left: number; top: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -185,6 +187,15 @@ export function TimeField({
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) setTip(null);
+  }, [open]);
+
+  function showUnavailableTip(target: HTMLElement) {
+    const rect = target.getBoundingClientRect();
+    setTip({ left: rect.left + rect.width / 2, top: rect.top });
+  }
 
   return (
     <div className="picker" ref={rootRef}>
@@ -214,23 +225,49 @@ export function TimeField({
       </button>
       {open && (
         <div className="picker-pop picker-times" role="listbox" aria-label="Choose a time">
-          {timeSlots.map((slot) => (
-            <button
-              key={slot}
-              type="button"
-              role="option"
-              aria-selected={slot === value}
-              className={slot === value ? "is-selected" : ""}
-              onClick={() => {
-                onChange(slot);
-                setOpen(false);
-              }}
-            >
-              {formatTime(slot)}
-            </button>
-          ))}
+          {timeSlots.map((slot) => {
+            const unavailable = fullSlots.includes(slot);
+            return (
+              <span
+                key={slot}
+                className={`time-slot${unavailable ? " is-full" : ""}`}
+                title={unavailable ? BOOKING_SLOT_UNAVAILABLE : undefined}
+                onMouseEnter={(event) => {
+                  if (unavailable) showUnavailableTip(event.currentTarget);
+                }}
+                onMouseLeave={() => setTip(null)}
+              >
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={slot === value}
+                  aria-disabled={unavailable || undefined}
+                  disabled={unavailable}
+                  className={slot === value ? "is-selected" : ""}
+                  onClick={() => {
+                    if (unavailable) return;
+                    onChange(slot);
+                    setOpen(false);
+                  }}
+                >
+                  {formatTime(slot)}
+                </button>
+              </span>
+            );
+          })}
         </div>
       )}
+      {tip &&
+        createPortal(
+          <span
+            className="time-slot-tip is-visible"
+            role="tooltip"
+            style={{ left: tip.left, top: tip.top }}
+          >
+            {BOOKING_SLOT_UNAVAILABLE}
+          </span>,
+          document.body,
+        )}
     </div>
   );
 }

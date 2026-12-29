@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { salon } from "@/lib/salon";
 import { CalendarIcon, ChatIcon, PlayIcon } from "./Icons";
-import { PhoneLink } from "./PhoneLink";
 
 type YTPlayer = {
   destroy: () => void;
@@ -35,13 +34,7 @@ declare global {
   }
 }
 
-export function Hero({
-  rating = salon.rating,
-  reviewCount = salon.reviewCount,
-}: {
-  rating?: number;
-  reviewCount?: number;
-}) {
+export function Hero() {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const [ready, setReady] = useState(false);
@@ -174,12 +167,6 @@ export function Hero({
             <PlayIcon />
             Watch the salon
           </a>
-        </div>
-        <div className="hero-copy mt-10 flex flex-wrap gap-6 text-sm">
-          <span>
-            {rating} · {reviewCount} Google reviews
-          </span>
-          <PhoneLink className="whitespace-nowrap" />
         </div>
       </div>
     </section>

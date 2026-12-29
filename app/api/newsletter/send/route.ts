@@ -1,21 +1,12 @@
 import { NextResponse } from "next/server";
-import { inboxKeyAllowed } from "@/lib/chat";
-import { mailConfigured, publicOrigin, sendNewsletterEmail, unsubscribeUrl } from "@/lib/mail";
+import { mailConfigured, sendNewsletterEmail, siteOrigin, unsubscribeUrl } from "@/lib/mail";
 import {
   newsletterImageAllowed,
   parseNewsletterDraft,
   type NewsletterImage,
 } from "@/lib/newsletter-email";
+import { authorizeStaff } from "@/lib/staff-auth";
 import { countActiveSubscribers, listActiveSubscribers } from "@/lib/subscribers";
-
-function requestKey(request: Request) {
-  const url = new URL(request.url);
-  return url.searchParams.get("key") ?? request.headers.get("x-chat-key");
-}
-
-function unauthorized() {
-  return NextResponse.json({ error: "Inbox key required." }, { status: 401 });
-}
 
 async function readDraft(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";
@@ -46,15 +37,21 @@ async function readDraft(request: Request) {
 }
 
 export async function GET(request: Request) {
-  if (!inboxKeyAllowed(requestKey(request))) return unauthorized();
-  return NextResponse.json({
-    mailConfigured: mailConfigured(),
-    subscriberCount: await countActiveSubscribers(),
-  });
+  const auth = authorizeStaff(request);
+  if (!auth.ok) return auth.response;
+  try {
+    return NextResponse.json({
+      mailConfigured: mailConfigured(),
+      subscriberCount: await countActiveSubscribers(),
+    });
+  } catch {
+    return NextResponse.json({ error: "Could not open the newsletter page." }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {
-  if (!inboxKeyAllowed(requestKey(request))) return unauthorized();
+  const auth = authorizeStaff(request);
+  if (!auth.ok) return auth.response;
 
   let draft;
   let image;
@@ -77,8 +74,12 @@ export async function POST(request: Request) {
     );
   }
 
+  const origin = siteOrigin();
+  if (!origin) {
+    return NextResponse.json({ error: "SITE_URL is not set." }, { status: 503 });
+  }
+
   const subscribers = await listActiveSubscribers();
-  const origin = publicOrigin(request);
   let sent = 0;
   let failed = 0;
 

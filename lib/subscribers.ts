@@ -68,6 +68,20 @@ export async function saveSubscriber(emailInput: string) {
   return { subscriber: restored[0], alreadySubscribed: false };
 }
 
+export async function findSubscriberByToken(token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return null;
+  try {
+    const rows = await sql<Subscriber>(
+      "select id, email, unsubscribe_token, status, subscribed_at, unsubscribed_at from subscribers where unsubscribe_token = $1",
+      [token],
+    );
+    return rows[0] ?? null;
+  } catch (error) {
+    if (isBuildMissingTable(error)) return null;
+    throw error;
+  }
+}
+
 export async function unsubscribeByToken(token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
   try {

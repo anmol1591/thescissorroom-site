@@ -9,21 +9,18 @@ import { Presentation } from "@/components/Presentation";
 import { Services } from "@/components/Services";
 import { PhoneLink } from "@/components/PhoneLink";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getGoogleRatings } from "@/lib/google-ratings";
 import { salon } from "@/lib/salon";
 
-export default async function Home() {
-  const ratings = await getGoogleRatings();
-
+export default function Home() {
   return (
     <>
       <SiteHeader />
       <main>
-        <Hero rating={ratings.rating} reviewCount={ratings.reviewCount} />
+        <Hero />
         <Services />
         <Presentation />
         <Offers />
-        <ClientFeel rating={ratings.rating} reviewCount={ratings.reviewCount} />
+        <ClientFeel />
         <Newsletter />
         <BookingForm />
         <Location />

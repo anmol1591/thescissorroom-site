@@ -4,7 +4,9 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { newsletterHtml, newsletterImageAllowed } from "@/lib/newsletter-email";
 import { MailIcon } from "./Icons";
 
-export function NewsletterSend({ inboxKey }: { inboxKey: string }) {
+export function NewsletterSend() {
+  const [inboxKey, setInboxKey] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
   const [subject, setSubject] = useState("");
   const [headline, setHeadline] = useState("");
   const [message, setMessage] = useState("");
@@ -17,17 +19,62 @@ export function NewsletterSend({ inboxKey }: { inboxKey: string }) {
   const [result, setResult] = useState("");
   const [pending, setPending] = useState(false);
 
-  const keyQuery = inboxKey ? `?key=${encodeURIComponent(inboxKey)}` : "";
-
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
 
+  async function loadStatus(nextKey: string) {
+    const response = await fetch("/api/newsletter/send", {
+      headers: nextKey ? { "x-chat-key": nextKey } : undefined,
+    });
+    const body = (await response.json()) as {
+      mailConfigured?: boolean;
+      subscriberCount?: number;
+      error?: string;
+    };
+    if (!response.ok) {
+      throw new Error(body.error || "Could not open the newsletter page.");
+    }
+    setMailReady(Boolean(body.mailConfigured));
+    setSubscriberCount(body.subscriberCount ?? 0);
+    setUnlocked(true);
+    setStatus("idle");
+    setResult("");
+  }
+
   useEffect(() => {
+    let cancelled = false;
+    async function openLocalPreview() {
+      try {
+        const response = await fetch("/api/newsletter/send");
+        const body = (await response.json()) as {
+          mailConfigured?: boolean;
+          subscriberCount?: number;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!response.ok) return;
+        setMailReady(Boolean(body.mailConfigured));
+        setSubscriberCount(body.subscriberCount ?? 0);
+        setUnlocked(true);
+      } catch {
+        // The key form stays visible until the salon enters a key.
+      }
+    }
+    void openLocalPreview();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!unlocked) return;
     let cancelled = false;
     async function loadStatus() {
       try {
-        const response = await fetch(`/api/newsletter/send${keyQuery}`);
+        const response = await fetch("/api/newsletter/send", {
+          headers: inboxKey ? { "x-chat-key": inboxKey } : undefined,
+        });
         const body = (await response.json()) as {
           mailConfigured?: boolean;
           subscriberCount?: number;
@@ -52,7 +99,7 @@ export function NewsletterSend({ inboxKey }: { inboxKey: string }) {
     return () => {
       cancelled = true;
     };
-  }, [keyQuery]);
+  }, [unlocked, inboxKey]);
 
   useEffect(() => {
     if (!imageFile) {
@@ -102,8 +149,9 @@ export function NewsletterSend({ inboxKey }: { inboxKey: string }) {
       payload.set("headline", headline);
       payload.set("message", message);
       if (imageFile) payload.set("image", imageFile);
-      const response = await fetch(`/api/newsletter/send${keyQuery}`, {
+      const response = await fetch("/api/newsletter/send", {
         method: "POST",
+        headers: inboxKey ? { "x-chat-key": inboxKey } : undefined,
         body: payload,
       });
       const body = (await response.json()) as {
@@ -138,6 +186,44 @@ export function NewsletterSend({ inboxKey }: { inboxKey: string }) {
     } finally {
       setPending(false);
     }
+  }
+
+  if (!unlocked) {
+    return (
+      <main className="section">
+        <div className="shell max-w-xl">
+          <p className="kicker">Newsletter</p>
+          <h1 className="display mt-3 text-5xl">Inbox key required.</h1>
+          <p className="mt-4 text-[var(--muted)]">
+            Enter the salon inbox key, the same key used for the chat inbox.
+          </p>
+          <form
+            className="mt-6 grid gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void loadStatus(inboxKey).catch((error: unknown) => {
+                setStatus("error");
+                setResult(error instanceof Error ? error.message : "Inbox key required.");
+              });
+            }}
+          >
+            <label className="grid gap-2 text-sm">
+              Inbox key
+              <input
+                value={inboxKey}
+                onChange={(event) => setInboxKey(event.target.value)}
+                placeholder="Salon inbox key"
+                autoComplete="off"
+              />
+            </label>
+            <button className="btn btn-primary" type="submit">
+              Open newsletter
+            </button>
+          </form>
+          {status === "error" && <p className="mt-4 text-red-400">{result}</p>}
+        </div>
+      </main>
+    );
   }
 
   return (

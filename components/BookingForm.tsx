@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { pastBookingSlotsForDate, todayInIndia } from "@/lib/booking-slots";
 import { presentationServices } from "@/lib/presentation";
 import { salon, serviceCategories } from "@/lib/salon";
 import { DateField, ServiceField, TimeField } from "./BookingPickers";
@@ -32,6 +33,7 @@ export function BookingForm() {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [invalid, setInvalid] = useState<Partial<Record<RequiredField, boolean>>>({});
   const [sending, setSending] = useState(false);
+  const [fullSlots, setFullSlots] = useState<string[]>([]);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const serviceGroups = useMemo(
@@ -44,12 +46,41 @@ export function BookingForm() {
     ],
     [],
   );
-  const today = useMemo(() => {
-    const now = new Date();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    return `${now.getFullYear()}-${month}-${day}`;
-  }, []);
+  useEffect(() => {
+    if (!date) {
+      setFullSlots([]);
+      return;
+    }
+    let cancelled = false;
+    async function loadSlots() {
+      try {
+        const response = await fetch(`/api/booking?date=${encodeURIComponent(date)}`);
+        const body = (await response.json()) as { fullSlots?: string[]; pastSlots?: string[] };
+        const nextSlots = [
+          ...(Array.isArray(body.fullSlots) ? body.fullSlots : []),
+          ...(Array.isArray(body.pastSlots) ? body.pastSlots : []),
+          ...pastBookingSlotsForDate(date),
+        ];
+        if (!cancelled) setFullSlots([...new Set(nextSlots)]);
+      } catch {
+        if (!cancelled) setFullSlots(pastBookingSlotsForDate(date));
+      }
+    }
+    void loadSlots();
+    const timer = window.setInterval(() => {
+      void loadSlots();
+    }, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [date]);
+
+  const today = useMemo(() => todayInIndia(), []);
+
+  useEffect(() => {
+    if (date && time && fullSlots.includes(time)) setTime("");
+  }, [date, time, fullSlots]);
 
   function fieldClass(field: RequiredField) {
     return `booking-field grid gap-2 text-sm${invalid[field] ? " is-invalid" : ""}`;
@@ -176,7 +207,7 @@ export function BookingForm() {
           </p>
         </Reveal>
         <Reveal delay={80}>
-          <form ref={formRef} className="card grid gap-4 p-6" onSubmit={onSubmit} data-testid="booking-form" noValidate>
+          <form ref={formRef} className="card booking-form grid gap-4 p-6" onSubmit={onSubmit} data-testid="booking-form" noValidate>
             <label className={fieldClass("name")}>
               <span>
                 Name
@@ -254,6 +285,7 @@ export function BookingForm() {
                   invalid={Boolean(invalid.date)}
                   onChange={(next) => {
                     setDate(next);
+                    setTime("");
                     if (next) clearInvalid("date");
                   }}
                 />
@@ -266,6 +298,7 @@ export function BookingForm() {
                 <TimeField
                   value={time}
                   invalid={Boolean(invalid.time)}
+                  fullSlots={fullSlots}
                   onChange={(next) => {
                     setTime(next);
                     if (next) clearInvalid("time");

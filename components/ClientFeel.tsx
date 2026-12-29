@@ -1,14 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   clientVideos,
   gallery,
   googleReviewVideo,
   reviewHighlights,
   reviews,
-  salon,
 } from "@/lib/salon";
 import { GalleryDialog } from "./GalleryDialog";
 import { ArrowLeftIcon, ArrowRightIcon, ImagesIcon, PlayIcon } from "./Icons";
@@ -18,35 +17,56 @@ const DESKTOP_VIDEO_ROW = 3;
 const DESKTOP_GALLERY_PREVIEW = 3;
 const MOBILE_GALLERY_PREVIEW = 2;
 
-function scrollTrack(track: HTMLDivElement | null, slideSelector: string, direction: number) {
+function scrollTrack(
+  track: HTMLDivElement | null,
+  slideSelector: string,
+  direction: number,
+  behavior: ScrollBehavior = "smooth",
+) {
   if (!track) return;
   const slide = track.querySelector<HTMLElement>(slideSelector);
   const amount = (slide?.offsetWidth ?? track.clientWidth) + 16;
-  track.scrollBy({ left: direction * amount, behavior: "smooth" });
+  track.scrollBy({ left: direction * amount, behavior });
 }
 
-export function ClientFeel({
-  rating = salon.rating,
-  reviewCount = salon.reviewCount,
-}: {
-  rating?: number;
-  reviewCount?: number;
-}) {
+export function ClientFeel() {
   const [active, setActive] = useState<string | null>(null);
   const [reviewVideoOn, setReviewVideoOn] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const reviewTrack = useRef<HTMLDivElement>(null);
   const videoTrack = useRef<HTMLDivElement>(null);
+  const reviewVideoRef = useRef<HTMLVideoElement>(null);
   const visibleGallery = gallery.slice(0, DESKTOP_GALLERY_PREVIEW);
   const videoCount = 1 + clientVideos.length;
   const videosUseDesktopSlider = videoCount > DESKTOP_VIDEO_ROW;
+
+  useEffect(() => {
+    const video = reviewVideoRef.current;
+    if (!video) return;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "true");
+    video.setAttribute("webkit-playsinline", "true");
+    video.controls = false;
+  }, []);
 
   function scrollReviews(direction: number) {
     scrollTrack(reviewTrack.current, ".review-slide", direction);
   }
 
   function scrollVideos(direction: number) {
-    scrollTrack(videoTrack.current, ".video-slide", direction);
+    const instant = window.matchMedia("(max-width: 767px)").matches;
+    scrollTrack(videoTrack.current, ".video-slide", direction, instant ? "auto" : "smooth");
+  }
+
+  function playReviewVideo() {
+    const video = reviewVideoRef.current;
+    setReviewVideoOn(true);
+    if (!video) return;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "true");
+    video.setAttribute("webkit-playsinline", "true");
+    const attempt = video.play();
+    if (attempt) void attempt.catch(() => undefined);
   }
 
   function showMoreGallery() {
@@ -63,8 +83,8 @@ export function ClientFeel({
           <p className="kicker">What clients feel</p>
           <h2 className="display mt-3 text-5xl md:text-6xl">The room, in their words.</h2>
           <p className="mt-4 max-w-2xl text-[var(--muted)]">
-            {rating} from {reviewCount} Google reviews. Quotes below are from the public
-            listing. Client videos, including a Google Maps review video, are in the section below.
+            Quotes below are from the public listing. Client videos, including a Google Maps
+            review video, are in the section below.
           </p>
         </Reveal>
 
@@ -116,37 +136,40 @@ export function ClientFeel({
           <div className="video-track mt-6" ref={videoTrack} data-testid="video-track">
             <Reveal className="video-slide">
               <article className="card overflow-hidden" data-testid="google-review-video">
-                {reviewVideoOn ? (
+                <div className="review-video-frame">
                   <video
+                    ref={reviewVideoRef}
                     className="review-video"
                     src={googleReviewVideo.src}
                     poster={googleReviewVideo.poster}
-                    controls
-                    autoPlay
                     playsInline
+                    preload="auto"
+                    controls={false}
+                    onEnded={() => setReviewVideoOn(false)}
                   />
-                ) : (
-                  <button
-                    type="button"
-                    className="review-video-play"
-                    data-testid="video-thumb"
-                    onClick={() => setReviewVideoOn(true)}
-                  >
-                    <Image
-                      src={googleReviewVideo.poster}
-                      alt={googleReviewVideo.title}
-                      fill
-                      sizes="(max-width: 767px) 86vw, 30vw"
-                      className="object-cover object-[center_28%]"
-                    />
-                    <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
-                      <span className="inline-flex items-center gap-2">
-                        <PlayIcon />
-                        Play review video
+                  {!reviewVideoOn && (
+                    <button
+                      type="button"
+                      className="review-video-play"
+                      data-testid="video-thumb"
+                      onClick={playReviewVideo}
+                    >
+                      <Image
+                        src={googleReviewVideo.poster}
+                        alt={googleReviewVideo.title}
+                        fill
+                        sizes="(max-width: 767px) 86vw, 30vw"
+                        className="object-cover object-[center_28%]"
+                      />
+                      <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
+                        <span className="inline-flex items-center gap-2">
+                          <PlayIcon />
+                          Play review video
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                )}
+                    </button>
+                  )}
+                </div>
                 <div className="p-5">
                   <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">Google review video</p>
                   <h3 className="mt-2 text-lg font-semibold">{googleReviewVideo.title}</h3>

@@ -25,8 +25,12 @@ async function readJson<T>(response: Response) {
   }
 }
 
-export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
-  const [key, setKey] = useState(initialKey);
+function staffHeaders(key: string) {
+  return key ? { "x-chat-key": key } : undefined;
+}
+
+export function ChatInbox() {
+  const [key, setKey] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -35,7 +39,7 @@ export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
 
   const loadInbox = useCallback(async (nextKey: string) => {
     try {
-      const response = await fetch(`/api/chat/inbox${nextKey ? `?key=${encodeURIComponent(nextKey)}` : ""}`);
+      const response = await fetch("/api/chat/inbox", { headers: staffHeaders(nextKey) });
       const body = await readJson<{ conversations?: Conversation[]; error?: string }>(response);
       if (!response.ok) {
         setConversations([]);
@@ -53,9 +57,9 @@ export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
   async function openConversation(id: string) {
     setActiveId(id);
     try {
-      const response = await fetch(
-        `/api/chat/inbox?conversationId=${encodeURIComponent(id)}${key ? `&key=${encodeURIComponent(key)}` : ""}`,
-      );
+      const response = await fetch(`/api/chat/inbox?conversationId=${encodeURIComponent(id)}`, {
+        headers: staffHeaders(key),
+      });
       const body = await readJson<{ messages?: Message[]; error?: string }>(response);
       if (!response.ok) {
         setError(body.error || `Could not open this conversation. (${response.status})`);
@@ -69,16 +73,16 @@ export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
   }
 
   useEffect(() => {
-    void loadInbox(initialKey);
-  }, [initialKey, loadInbox]);
+    void loadInbox("");
+  }, [loadInbox]);
 
   async function onReply(event: FormEvent) {
     event.preventDefault();
     if (!activeId || !draft.trim()) return;
     try {
-      const response = await fetch(`/api/chat/inbox${key ? `?key=${encodeURIComponent(key)}` : ""}`, {
+      const response = await fetch("/api/chat/inbox", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(staffHeaders(key) ?? {}) },
         body: JSON.stringify({ conversationId: activeId, text: draft }),
       });
       const body = await readJson<{ messages?: Message[]; error?: string }>(response);
@@ -100,10 +104,10 @@ export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
     const confirmed = window.confirm("Clear this chat from the inbox and the visitor chat window?");
     if (!confirmed) return;
     try {
-      const response = await fetch(
-        `/api/chat/inbox?conversationId=${encodeURIComponent(activeId)}${key ? `&key=${encodeURIComponent(key)}` : ""}`,
-        { method: "DELETE" },
-      );
+      const response = await fetch(`/api/chat/inbox?conversationId=${encodeURIComponent(activeId)}`, {
+        method: "DELETE",
+        headers: staffHeaders(key),
+      });
       const body = await readJson<{ error?: string }>(response);
       if (!response.ok) {
         setError(body.error || `Could not clear this chat. (${response.status})`);
@@ -126,7 +130,7 @@ export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
           <p className="kicker">Chat inbox</p>
           <h1 className="display mt-3 text-5xl">Messages from the site.</h1>
           <p className="mt-4 text-[var(--muted)]">
-            Chat messages are saved here. Replies can be sent from 9 AM to 8 PM India time.
+            Chat messages are saved here. Replies can be sent from 10:30 AM to 7:30 PM India time.
           </p>
           <form
             className="mt-6 grid gap-3"
@@ -137,7 +141,12 @@ export function ChatInbox({ initialKey = "" }: { initialKey?: string }) {
           >
             <label className="grid gap-2 text-sm">
               Inbox key
-              <input value={key} onChange={(event) => setKey(event.target.value)} placeholder="Leave blank on this local preview" />
+              <input
+                value={key}
+                onChange={(event) => setKey(event.target.value)}
+                placeholder="Salon inbox key"
+                autoComplete="off"
+              />
             </label>
             <button className="btn btn-primary" type="submit">
               Open inbox
