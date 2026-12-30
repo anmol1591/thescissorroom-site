@@ -442,6 +442,11 @@ button:disabled {
   color: #071014;
 }
 
+html[data-theme="light"] .btn-primary {
+  background: #1b1814;
+  color: #ffffff;
+}
+
 .btn-ghost {
   border-color: var(--line);
   background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
