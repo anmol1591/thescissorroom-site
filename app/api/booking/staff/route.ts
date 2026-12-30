@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { cancelBooking, isBookingId, listBookings, markBookingDone } from "@/lib/booking";
+import { cancelBooking, isBookingId, listBookings, markBookingDone, parseBooking, saveBooking } from "@/lib/booking";
+import { BOOKING_SLOT_UNAVAILABLE } from "@/lib/booking-slots";
 import { authorizeStaff } from "@/lib/staff-auth";
 
 export async function GET(request: Request) {
@@ -9,6 +10,31 @@ export async function GET(request: Request) {
     return NextResponse.json({ bookings: await listBookings() });
   } catch {
     return NextResponse.json({ error: "Could not load bookings." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  const auth = authorizeStaff(request);
+  if (!auth.ok) return auth.response;
+
+  let booking;
+  try {
+    booking = parseBooking(await request.json());
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Please check the booking form.";
+    const status = message === BOOKING_SLOT_UNAVAILABLE ? 409 : 400;
+    return NextResponse.json({ error: message }, { status });
+  }
+
+  try {
+    const id = await saveBooking(booking);
+    return NextResponse.json({ ok: true, id });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === BOOKING_SLOT_UNAVAILABLE) {
+      return NextResponse.json({ error: message }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Could not save this booking." }, { status: 500 });
   }
 }
 

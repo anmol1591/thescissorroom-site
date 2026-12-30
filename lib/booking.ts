@@ -125,7 +125,6 @@ export function customerConfirmation(booking: BookingInput) {
     `- Service: ${booking.services.join(", ")}`,
     `- Date & Time: ${day} at ${time}`,
     `- Location: ${salon.address}`,
-    `  ${salon.mapsUrl}`,
     "",
     "Good to know: Please arrive 5–10 minutes early to relax before we start. If you need to reschedule or cancel, please let us know at least 24 hours in advance.",
     "",
@@ -138,7 +137,9 @@ export function customerConfirmation(booking: BookingInput) {
     salon.phoneDisplay,
   ].join("\n");
 
-  return { subject, text };
+  const emailText = text.replace(`- Location: ${salon.address}`, `- Location: ${salon.address}\n  ${salon.mapsUrl}`);
+
+  return { subject, text, emailText };
 }
 
 export async function listFullBookingSlots(date: string) {

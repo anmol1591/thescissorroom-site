@@ -71,7 +71,7 @@ export async function sendBookingEmails(booking: BookingInput) {
     from,
     to: booking.email,
     subject: confirmation.subject,
-    text: `${confirmation.text}\n\n${bookingNoReplyNote}`,
+    text: `${confirmation.emailText}\n\n${bookingNoReplyNote}`,
     headers: {
       "Auto-Submitted": "auto-generated",
       "X-Auto-Response-Suppress": "All",

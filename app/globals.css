@@ -118,10 +118,66 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.booking-layout {
+  min-width: 0;
+}
+
+.booking-layout > * {
+  min-width: 0;
+}
+
+.booking-intro {
+  max-width: 28rem;
+  font-size: 1.2rem;
+  line-height: 1.55;
+}
+
+@media (min-width: 769px) {
+  .booking-layout {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 2.5rem;
+  }
+}
+
 .booking-form {
   width: min(100%, 32rem);
   max-width: 100%;
-  justify-self: start;
+  min-width: 0;
+  margin-left: auto;
+  justify-self: end;
+}
+
+@media (min-width: 769px) {
+  .booking-layout > :last-child {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 768px) {
+  .booking-form {
+    width: 100%;
+    margin-left: 0;
+    justify-self: stretch;
+  }
+}
+
+.booking-form > *,
+.booking-form .booking-field,
+.booking-form .grid,
+.booking-form .picker,
+.booking-form label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.booking-form input,
+.booking-form select,
+.booking-form textarea,
+.booking-form .picker-trigger,
+.booking-form .btn {
+  max-width: 100%;
+  min-width: 0;
 }
 
 #services,
@@ -802,6 +858,8 @@ textarea:focus {
 
 .picker {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .picker-value {
@@ -822,6 +880,8 @@ textarea:focus {
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 3.15rem;
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
@@ -829,6 +889,13 @@ textarea:focus {
   background: var(--bg-elev);
   color: var(--text);
   cursor: pointer;
+}
+
+.picker-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .picker-trigger svg {
@@ -854,6 +921,7 @@ textarea:focus {
   top: calc(100% + 0.45rem);
   left: 0;
   width: min(100%, 20rem);
+  max-width: 100%;
   padding: 0.85rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
@@ -966,6 +1034,8 @@ textarea:focus {
 }
 
 .service-trigger-label {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -975,6 +1045,8 @@ textarea:focus {
 .service-pop {
   position: static;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   max-height: 22rem;
   margin-top: 0.45rem;
   overflow: auto;
@@ -1001,12 +1073,14 @@ textarea:focus {
   align-items: center;
   gap: 0.65rem;
   width: 100%;
+  min-width: 0;
   padding: 0.65rem 0.7rem;
   border: 0;
   border-radius: 0.7rem;
   background: transparent;
   color: inherit;
   text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -1337,10 +1411,13 @@ body.menu-open [data-testid="chat-window"] {
 }
 
 .thankyou-body {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 2.75rem 1.75rem 2rem;
+  padding: 2.75rem 1.75rem 1.25rem;
+  position: relative;
+  z-index: 0;
 }
 
 .thankyou-close {
@@ -1395,6 +1472,28 @@ html[data-theme="light"] .thankyou-logo-dark {
   overflow-wrap: anywhere;
   line-height: 1.65;
   color: var(--text);
+}
+
+.thankyou-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  flex: none;
+  padding: 0.85rem 1.75rem 1.5rem;
+  background: var(--bg-elev);
+}
+
+.thankyou-location {
+  margin-top: 0;
+}
+
+.booking-confirm-card {
+  width: min(24rem, 100%);
+}
+
+.booking-confirm-action {
+  margin-top: 1.25rem;
 }
 
 .gallery-thumb {
@@ -1583,10 +1682,121 @@ html[data-theme="light"] .thankyou-logo-dark {
   }
 }
 
+.booking-dashboard-add {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+}
+
+.booking-dashboard-add h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.booking-dashboard-add-grid {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.booking-dashboard-add-grid > label,
+.booking-dashboard-add-grid .booking-dashboard-add-services {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+}
+
+.booking-dashboard-add-services {
+  max-height: 12rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+}
+
+.booking-dashboard-add-services label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.55rem;
+}
+
+.booking-dashboard-add-services input[type="checkbox"] {
+  width: 1rem;
+  min-width: 1rem;
+  height: 1rem;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.booking-dashboard-add .btn {
+  justify-self: start;
+}
+
+@media (min-width: 769px) {
+  .booking-dashboard-add-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .booking-dashboard-add-grid .booking-dashboard-add-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.booking-dashboard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.booking-dashboard-toolbar label {
+  min-width: 12rem;
+}
+
+.booking-dashboard-toolbar .btn {
+  min-height: 3.15rem;
+}
+
 .booking-dashboard-table table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 60rem;
+  min-width: 72rem;
+}
+
+.booking-dashboard-table tbody tr,
+.booking-dashboard-table tbody td {
+  height: 5.1rem;
+}
+
+.booking-dashboard-table tbody td {
+  vertical-align: middle;
+}
+
+.booking-dashboard-cell {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-height: 2.7rem;
+}
+
+.booking-dashboard-table td:nth-child(3) .booking-dashboard-cell,
+.booking-dashboard-table td:nth-child(4) .booking-dashboard-cell,
+.booking-dashboard-table td:nth-child(5) .booking-dashboard-cell,
+.booking-dashboard-table td:nth-child(8) .booking-dashboard-cell {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  max-height: none;
+  white-space: nowrap;
+}
+
+.booking-dashboard-empty-row td {
+  color: transparent;
 }
 
 .booking-dashboard-table th,
@@ -1614,10 +1824,32 @@ html[data-theme="light"] .thankyou-logo-dark {
   padding: 0.4rem 0.9rem;
 }
 
+.booking-dashboard-table td:last-child {
+  white-space: nowrap;
+  vertical-align: middle;
+  min-width: 11.5rem;
+}
+
 .booking-dashboard-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.booking-dashboard-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.15rem;
+  margin-top: 1rem;
+}
+
+.booking-dashboard-pagination p {
+  margin: 0;
+  color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,9 +3,18 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { CloseIcon } from "./Icons";
+import { salon } from "@/lib/salon";
+import { CloseIcon, MapIcon } from "./Icons";
 
-export function ThankYouDialog({ message, onClose }: { message: string; onClose: () => void }) {
+export function ThankYouDialog({
+  message,
+  onClose,
+  showLocation = false,
+}: {
+  message: string;
+  onClose: () => void;
+  showLocation?: boolean;
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -50,6 +59,20 @@ export function ThankYouDialog({ message, onClose }: { message: string; onClose:
             {message}
           </p>
         </div>
+        {showLocation && (
+          <div className="thankyou-footer">
+            <a
+              className="btn btn-primary thankyou-location"
+              href={salon.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="thankyou-open-location"
+            >
+              <MapIcon />
+              Open location
+            </a>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

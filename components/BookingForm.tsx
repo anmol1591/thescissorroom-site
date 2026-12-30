@@ -186,6 +186,13 @@ export function BookingForm() {
           ? body.confirmation || "Your appointment is confirmed!"
           : `${body.confirmation ? `${body.confirmation}\n\n` : ""}${body.message || "Booking saved. Email is not connected yet. Send it on WhatsApp so the salon receives it."}`,
       );
+      formRef.current?.reset();
+      setDate("");
+      setTime("");
+      setSelectedServices([]);
+      setInvalid({});
+      setFullSlots([]);
+      setMessage("");
     } catch {
       setBookingText(text);
       setStatus("error");
@@ -198,11 +205,11 @@ export function BookingForm() {
 
   return (
     <section id="book" className="section" style={{ background: "var(--bg-soft)" }}>
-      <div className="shell grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+      <div className="shell booking-layout grid gap-8">
         <Reveal>
           <p className="kicker">Book</p>
           <h2 className="display mt-3 text-5xl md:text-6xl">Hold a chair.</h2>
-          <p className="mt-4 text-[var(--muted)]">
+          <p className="booking-intro mt-4 text-[var(--muted)]">
             Send a booking request and we will email a confirmation to you. Open daily, 9 AM–10 PM.
           </p>
         </Reveal>
@@ -319,7 +326,7 @@ export function BookingForm() {
                 {message}
               </p>
             )}
-            {thanks && <ThankYouDialog message={thanks} onClose={() => setThanks("")} />}
+            {thanks && <ThankYouDialog message={thanks} showLocation onClose={() => setThanks("")} />}
             {bookingText && status !== "idle" && (
               <a
                 className="btn btn-ghost"
