@@ -1,4 +1,5 @@
 import { BookingDashboard } from "@/components/BookingDashboard";
+import { StaffHeader } from "@/components/StaffHeader";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -7,5 +8,10 @@ export const metadata = {
 };
 
 export default function BookingsPage() {
-  return <BookingDashboard />;
+  return (
+    <>
+      <StaffHeader />
+      <BookingDashboard />
+    </>
+  );
 }

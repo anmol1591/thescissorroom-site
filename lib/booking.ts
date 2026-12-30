@@ -213,3 +213,21 @@ export async function markBookingDone(id: string) {
 export async function markBookingEmailed(id: string) {
   await sql("update bookings set emailed = true where id = $1", [id]);
 }
+
+export async function clearClosedBookings(status: "done" | "cancelled", date = "") {
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return 0;
+  const rows = date
+    ? await sql<{ id: string }>(
+        `delete from bookings
+         where status = $1 and visit_date = $2
+         returning id`,
+        [status, date],
+      )
+    : await sql<{ id: string }>(
+        `delete from bookings
+         where status = $1
+         returning id`,
+        [status],
+      );
+  return rows.length;
+}

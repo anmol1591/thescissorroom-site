@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BOOKING_SLOT_UNAVAILABLE, bookingTimeSlots } from "@/lib/booking-slots";
 
@@ -37,25 +37,67 @@ function formatTime(value: string) {
 
 const timeSlots = bookingTimeSlots;
 
+function usePortalBox(open: boolean, rootRef: { current: HTMLElement | null }, preferAbove: boolean) {
+  const popRef = useRef<HTMLDivElement>(null);
+  const [style, setStyle] = useState<CSSProperties>({});
+
+  useEffect(() => {
+    if (!open || !rootRef.current) return;
+    function update() {
+      const rect = rootRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.max(rect.width, 18 * 16);
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const openAbove = preferAbove || spaceBelow < 280;
+      setStyle({
+        position: "fixed",
+        left,
+        width,
+        zIndex: 70,
+        top: openAbove ? undefined : rect.bottom + 8,
+        bottom: openAbove ? window.innerHeight - rect.top + 8 : undefined,
+      });
+    }
+    update();
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, [open, preferAbove, rootRef]);
+
+  return { popRef, style };
+}
+
 export function DateField({
   value,
-  min,
+  min = "",
   onChange,
   invalid = false,
+  portal = false,
+  preferAbove = false,
+  testId = "date-trigger",
 }: {
   value: string;
-  min: string;
+  min?: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  portal?: boolean;
+  preferAbove?: boolean;
+  testId?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [cursor, setCursor] = useState(() => parseKey(value || min));
+  const [cursor, setCursor] = useState(() => parseKey(value || min || toKey(new Date())));
   const rootRef = useRef<HTMLDivElement>(null);
+  const { popRef, style } = usePortalBox(open && portal, rootRef, preferAbove);
 
   useEffect(() => {
     if (!open) return;
     function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !popRef.current?.contains(target)) setOpen(false);
     }
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
@@ -66,7 +108,7 @@ export function DateField({
       window.removeEventListener("mousedown", onPointer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, popRef]);
 
   const cells = useMemo(() => {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -96,7 +138,7 @@ export function DateField({
         className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        data-testid="date-trigger"
+        data-testid={testId}
       >
         <span>{value ? formatDate(value) : "Choose a date"}</span>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -104,55 +146,64 @@ export function DateField({
           <path d="M8 3.5v3M16 3.5v3M3.5 10h17" />
         </svg>
       </button>
-      {open && (
-        <div className="picker-pop" role="dialog" aria-label="Choose a date">
-          <div className="picker-head">
-            <button
-              type="button"
-              aria-label="Previous month"
-              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-            >
-              ‹
-            </button>
-            <strong>
-              {cursor.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
-            </strong>
-            <button
-              type="button"
-              aria-label="Next month"
-              onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-            >
-              ›
-            </button>
+      {open && (() => {
+        const calendar = (
+          <div
+            ref={popRef}
+            className={`picker-pop${portal ? " picker-pop-portal" : ""}`}
+            role="dialog"
+            aria-label="Choose a date"
+            style={portal ? style : undefined}
+          >
+            <div className="picker-head">
+              <button
+                type="button"
+                aria-label="Previous month"
+                onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
+              >
+                ‹
+              </button>
+              <strong>
+                {cursor.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+              </strong>
+              <button
+                type="button"
+                aria-label="Next month"
+                onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
+              >
+                ›
+              </button>
+            </div>
+            <div className="picker-week">
+              {weekdays.map((day, index) => (
+                <span key={`${day}-${index}`}>{day}</span>
+              ))}
+            </div>
+            <div className="picker-grid">
+              {cells.map((day, index) => {
+                if (!day) return <span key={`empty-${index}`} />;
+                const key = toKey(new Date(cursor.getFullYear(), cursor.getMonth(), day));
+                const disabled = Boolean(min) && key < min;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={disabled}
+                    className={key === value ? "is-selected" : ""}
+                    onClick={() => {
+                      onChange(key);
+                      setOpen(false);
+                    }}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="picker-week">
-            {weekdays.map((day, index) => (
-              <span key={`${day}-${index}`}>{day}</span>
-            ))}
-          </div>
-          <div className="picker-grid">
-            {cells.map((day, index) => {
-              if (!day) return <span key={`empty-${index}`} />;
-              const key = toKey(new Date(cursor.getFullYear(), cursor.getMonth(), day));
-              const disabled = key < min;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  disabled={disabled}
-                  className={key === value ? "is-selected" : ""}
-                  onClick={() => {
-                    onChange(key);
-                    setOpen(false);
-                  }}
-                >
-                  {day}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+        );
+        return portal ? createPortal(calendar, document.body) : calendar;
+      })()}
     </div>
   );
 }
@@ -277,19 +328,27 @@ export function ServiceField({
   value,
   onChange,
   invalid = false,
+  readOnly = false,
+  portal = false,
+  testId = "service-trigger",
 }: {
   groups: { label: string; options: string[] }[];
   value: string[];
-  onChange: (value: string[]) => void;
+  onChange?: (value: string[]) => void;
   invalid?: boolean;
+  readOnly?: boolean;
+  portal?: boolean;
+  testId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { popRef, style } = usePortalBox(open && portal, rootRef, false);
 
   useEffect(() => {
     if (!open) return;
     function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !popRef.current?.contains(target)) setOpen(false);
     }
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
@@ -300,9 +359,10 @@ export function ServiceField({
       window.removeEventListener("mousedown", onPointer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, popRef]);
 
   function toggle(option: string) {
+    if (readOnly || !onChange) return;
     onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option]);
   }
 
@@ -330,38 +390,48 @@ export function ServiceField({
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((current) => !current)}
-        data-testid="service-trigger"
+        data-testid={testId}
       >
         <span className="service-trigger-label">{label}</span>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
           <path d="M7 10l5 5 5-5" />
         </svg>
       </button>
-      {open && (
-        <div className="picker-pop service-pop" role="listbox" aria-multiselectable="true" aria-label="Choose services">
-          {groups.map((group) => (
-            <div key={group.label} className="service-group" role="group" aria-label={group.label}>
-              <p className="service-group-label">{group.label}</p>
-              {group.options.map((option) => {
-                const selected = value.includes(option);
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    className={selected ? "is-selected" : ""}
-                    onClick={() => toggle(option)}
-                  >
-                    <span className={`service-check${selected ? " is-on" : ""}`} aria-hidden="true" />
-                    {option}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      )}
+      {open && (() => {
+        const menu = (
+          <div
+            ref={popRef}
+            className={`picker-pop service-pop${portal ? " picker-pop-portal" : ""}`}
+            role="listbox"
+            aria-multiselectable="true"
+            aria-label="Choose services"
+            style={portal ? style : undefined}
+          >
+            {groups.map((group) => (
+              <div key={group.label} className="service-group" role="group" aria-label={group.label}>
+                <p className="service-group-label">{group.label}</p>
+                {group.options.map((option) => {
+                  const selected = value.includes(option);
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={selected ? "is-selected" : ""}
+                      onClick={() => toggle(option)}
+                    >
+                      <span className={`service-check${selected ? " is-on" : ""}`} aria-hidden="true" />
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        );
+        return portal ? createPortal(menu, document.body) : menu;
+      })()}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NewsletterSend } from "@/components/NewsletterSend";
+import { StaffHeader } from "@/components/StaffHeader";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -7,5 +8,10 @@ export const metadata = {
 };
 
 export default function NewsletterPage() {
-  return <NewsletterSend />;
+  return (
+    <>
+      <StaffHeader />
+      <NewsletterSend />
+    </>
+  );
 }

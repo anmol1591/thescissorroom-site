@@ -5,11 +5,15 @@ import { bookingTimeSlots, pastBookingSlotsForDate, todayInIndia } from "@/lib/b
 import { presentationServices } from "@/lib/presentation";
 import { serviceCategories } from "@/lib/salon";
 import { BookingConfirmDialog } from "./BookingConfirmDialog";
+import { DateField, ServiceField } from "./BookingPickers";
 
 const PAGE_SIZE = 10;
-const serviceOptions = [
-  ...serviceCategories.flatMap((category) => category.items.map((item) => item.bookingName)),
-  ...presentationServices.map((service) => service.name),
+const serviceGroups = [
+  ...serviceCategories.map((category) => ({
+    label: category.name,
+    options: category.items.map((item) => item.bookingName),
+  })),
+  { label: "Newly added", options: presentationServices.map((service) => service.name) },
 ];
 
 type Booking = {
@@ -23,6 +27,8 @@ type Booking = {
   notes: string;
   status: "confirmed" | "cancelled" | "done";
 };
+
+type DashboardTab = "current" | "done" | "cancelled";
 
 async function readJson<T>(response: Response) {
   try {
@@ -64,9 +70,11 @@ export function BookingDashboard() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [error, setError] = useState("");
   const [opened, setOpened] = useState(false);
+  const [tab, setTab] = useState<DashboardTab>("current");
   const [dateFilter, setDateFilter] = useState("");
   const [page, setPage] = useState(1);
   const [pendingAction, setPendingAction] = useState<{ id: string; action: "cancel" | "done" } | null>(null);
+  const [pendingClear, setPendingClear] = useState(false);
   const [addDate, setAddDate] = useState("");
   const [addTime, setAddTime] = useState("");
   const [addServices, setAddServices] = useState<string[]>([]);
@@ -128,14 +136,18 @@ export function BookingDashboard() {
     };
   }, [opened, loadBookings]);
 
+  const tabBookings = useMemo(() => {
+    if (tab === "done") return bookings.filter((booking) => booking.status === "done");
+    if (tab === "cancelled") return bookings.filter((booking) => booking.status === "cancelled");
+    return bookings.filter((booking) => booking.status === "confirmed");
+  }, [bookings, tab]);
   const filteredBookings = useMemo(
-    () => (dateFilter ? bookings.filter((booking) => booking.visit_date === dateFilter) : bookings),
-    [bookings, dateFilter],
+    () => (dateFilter ? tabBookings.filter((booking) => booking.visit_date === dateFilter) : tabBookings),
+    [tabBookings, dateFilter],
   );
   const pageCount = Math.max(1, Math.ceil(filteredBookings.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const pageBookings = filteredBookings.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const emptyRows = Math.max(0, PAGE_SIZE - pageBookings.length);
 
   useEffect(() => {
     if (page !== currentPage) setPage(currentPage);
@@ -215,6 +227,7 @@ export function BookingDashboard() {
       setAddTime("");
       setAddServices([]);
       setUnavailableSlots([]);
+      setTab("current");
       if (dateFilter && dateFilter !== date) setDateFilter("");
       setPage(1);
       await loadBookings(openedKeyRef.current || key);
@@ -248,6 +261,28 @@ export function BookingDashboard() {
     }
   }
 
+  async function confirmClear() {
+    if (tab !== "done" && tab !== "cancelled") return;
+    setPendingClear(false);
+    try {
+      const response = await fetch("/api/booking/staff", {
+        method: "DELETE",
+        headers: { "content-type": "application/json", ...(staffHeaders(openedKeyRef.current || key) ?? {}) },
+        body: JSON.stringify({ status: tab, date: dateFilter }),
+      });
+      const body = await readJson<{ error?: string }>(response);
+      if (!response.ok) {
+        setError(body.error || `Could not clear these bookings. (${response.status})`);
+        return;
+      }
+      setError("");
+      setPage(1);
+      await loadBookings(openedKeyRef.current || key);
+    } catch {
+      setError("Could not clear these bookings.");
+    }
+  }
+
   return (
     <main className="section">
       <div className="shell">
@@ -256,7 +291,7 @@ export function BookingDashboard() {
         <p className="mt-4 text-[var(--muted)]">
           Each booking shows the guest name, email, time, and mobile number. Cancel frees the slot. Done closes the booking after the visit and keeps the slot held.
         </p>
-        <form className="mt-6 grid max-w-md gap-3" onSubmit={(event) => void onOpen(event)}>
+        <form className="booking-dashboard-open card mt-6 grid max-w-md gap-3" onSubmit={(event) => void onOpen(event)}>
           <label className="grid gap-2 text-sm">
             Inbox key
             <input
@@ -324,22 +359,14 @@ export function BookingDashboard() {
                     ))}
                   </select>
                 </label>
-                <div className="booking-dashboard-add-services booking-dashboard-add-wide" data-testid="whatsapp-services">
+                <div className="booking-dashboard-add-wide">
                   <span>Services</span>
-                  {serviceOptions.map((service) => (
-                    <label key={service}>
-                      <input
-                        type="checkbox"
-                        checked={addServices.includes(service)}
-                        onChange={(event) => {
-                          setAddServices((current) =>
-                            event.target.checked ? [...current, service] : current.filter((item) => item !== service),
-                          );
-                        }}
-                      />
-                      {service}
-                    </label>
-                  ))}
+                  <ServiceField
+                    groups={serviceGroups}
+                    value={addServices}
+                    testId="whatsapp-services"
+                    onChange={setAddServices}
+                  />
                 </div>
                 <label className="booking-dashboard-add-wide">
                   Notes
@@ -351,17 +378,42 @@ export function BookingDashboard() {
               </button>
               {savedMessage && <p className="text-[var(--muted)]">{savedMessage}</p>}
             </form>
+            <div className="booking-dashboard-tabs" role="tablist" aria-label="Booking lists">
+              {(
+                [
+                  ["current", "Current"],
+                  ["done", "Done"],
+                  ["cancelled", "Cancelled"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  className={`btn ${tab === value ? "btn-primary" : "btn-ghost"}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === value}
+                  data-testid={`booking-tab-${value}`}
+                  onClick={() => {
+                    setTab(value);
+                    setPage(1);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="booking-dashboard-toolbar">
               <label className="grid gap-2 text-sm">
                 Date
-                <input
-                  type="date"
+                <DateField
                   value={dateFilter}
-                  onChange={(event) => {
-                    setDateFilter(event.target.value);
+                  portal
+                  preferAbove
+                  testId="booking-date-filter"
+                  onChange={(value) => {
+                    setDateFilter(value);
                     setPage(1);
                   }}
-                  data-testid="booking-date-filter"
                 />
               </label>
               <button
@@ -375,12 +427,28 @@ export function BookingDashboard() {
               >
                 All dates
               </button>
+              {(tab === "done" || tab === "cancelled") && (
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  data-testid="booking-tab-clear"
+                  onClick={() => setPendingClear(true)}
+                >
+                  Clear
+                </button>
+              )}
             </div>
-            {bookings.length === 0 ? (
-              <p className="text-[var(--muted)]">No bookings yet.</p>
+            {filteredBookings.length === 0 ? (
+              <p className="text-[var(--muted)]">
+                {tab === "done"
+                  ? "No done bookings."
+                  : tab === "cancelled"
+                    ? "No cancelled bookings."
+                    : "No current bookings."}
+              </p>
             ) : (
               <>
-                <div className="booking-dashboard-table card overflow-x-auto">
+                <div className="booking-dashboard-table card">
                   <table>
                     <thead>
                       <tr>
@@ -403,7 +471,7 @@ export function BookingDashboard() {
                           <td title={booking.phone}><span className="booking-dashboard-cell">{booking.phone}</span></td>
                           <td title={formatDate(booking.visit_date)}><span className="booking-dashboard-cell">{formatDate(booking.visit_date)}</span></td>
                           <td title={formatTime(booking.visit_time)}><span className="booking-dashboard-cell">{formatTime(booking.visit_time)}</span></td>
-                          <td title={booking.services}><span className="booking-dashboard-cell">{booking.services}</span></td>
+                          <td title={booking.services}><span className="booking-dashboard-services">{booking.services}</span></td>
                           <td title={booking.notes || "—"}><span className="booking-dashboard-cell">{booking.notes || "—"}</span></td>
                           <td title={statusLabel(booking.status)}><span className="booking-dashboard-cell">{statusLabel(booking.status)}</span></td>
                           <td>
@@ -420,11 +488,6 @@ export function BookingDashboard() {
                               "—"
                             )}
                           </td>
-                        </tr>
-                      ))}
-                      {Array.from({ length: emptyRows }, (_, index) => (
-                        <tr key={`empty-${index}`} className="booking-dashboard-empty-row" aria-hidden="true">
-                          <td colSpan={9}>&nbsp;</td>
                         </tr>
                       ))}
                     </tbody>
@@ -463,6 +526,17 @@ export function BookingDashboard() {
             message={pendingAction.action === "done" ? "Mark this booking done?" : "Cancel this booking?"}
             onConfirm={() => void confirmUpdate()}
             onClose={() => setPendingAction(null)}
+          />
+        )}
+        {pendingClear && (
+          <BookingConfirmDialog
+            message={
+              tab === "done"
+                ? "Clear the done bookings shown on this tab?"
+                : "Clear the cancelled bookings shown on this tab?"
+            }
+            onConfirm={() => void confirmClear()}
+            onClose={() => setPendingClear(false)}
           />
         )}
       </div>

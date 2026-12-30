@@ -106,6 +106,65 @@ button:disabled {
   padding: 5.5rem 0;
 }
 
+.staff-header + .section {
+  padding-top: calc(var(--header-height, 5.5rem) + 1.5rem);
+}
+
+.preview-page {
+  min-height: 100dvh;
+  margin: 0;
+  padding: calc(var(--header-height, 5.5rem) + 1rem) 1rem 1rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.preview-page-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.preview-page-bar a {
+  color: var(--accent);
+}
+
+.preview-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.preview-page-grid p {
+  margin: 0 0 0.5rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.preview-page iframe {
+  width: 100%;
+  height: calc(100dvh - var(--header-height, 5.5rem) - 5rem);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.preview-page-mobile {
+  width: 390px;
+  border-radius: 24px;
+}
+
+@media (max-width: 900px) {
+  .preview-page-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-page-mobile {
+    width: 100%;
+  }
+}
+
 .kicker {
   letter-spacing: 0.28em;
   text-transform: uppercase;
@@ -930,6 +989,19 @@ textarea:focus {
   box-shadow: var(--shadow);
 }
 
+.picker-pop-portal {
+  position: fixed;
+  top: auto;
+  max-width: calc(100vw - 1rem);
+  max-height: min(22rem, calc(100vh - 2rem));
+  overflow: auto;
+}
+
+.picker-pop-portal.service-pop {
+  position: fixed;
+  margin-top: 0;
+}
+
 .picker-head {
   display: flex;
   align-items: center;
@@ -1424,6 +1496,7 @@ body.menu-open [data-testid="chat-window"] {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1682,6 +1755,40 @@ html[data-theme="light"] .thankyou-logo-dark {
   }
 }
 
+.booking-dashboard-open,
+.booking-dashboard-add,
+.booking-dashboard-table {
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: 1.4rem;
+  box-shadow: var(--shadow);
+}
+
+.booking-dashboard-open {
+  padding: 1.25rem;
+}
+
+.booking-dashboard-open input,
+.booking-dashboard-add input,
+.booking-dashboard-add select,
+.booking-dashboard-add textarea,
+.booking-dashboard-add .picker-trigger,
+.booking-dashboard-toolbar .picker-trigger {
+  width: 100%;
+  min-height: 3.15rem;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  color: var(--text);
+  border-radius: 0.9rem;
+}
+
+.booking-dashboard-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
 .booking-dashboard-add {
   display: grid;
   gap: 1rem;
@@ -1700,33 +1807,10 @@ html[data-theme="light"] .thankyou-logo-dark {
 }
 
 .booking-dashboard-add-grid > label,
-.booking-dashboard-add-grid .booking-dashboard-add-services {
+.booking-dashboard-add-grid .booking-dashboard-add-wide {
   display: grid;
   gap: 0.45rem;
   font-size: 0.92rem;
-}
-
-.booking-dashboard-add-services {
-  max-height: 12rem;
-  overflow: auto;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
-}
-
-.booking-dashboard-add-services label {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.55rem;
-}
-
-.booking-dashboard-add-services input[type="checkbox"] {
-  width: 1rem;
-  min-width: 1rem;
-  height: 1rem;
-  margin: 0;
-  flex: 0 0 auto;
 }
 
 .booking-dashboard-add .btn {
@@ -1752,11 +1836,17 @@ html[data-theme="light"] .thankyou-logo-dark {
 }
 
 .booking-dashboard-toolbar label {
-  min-width: 12rem;
+  min-width: 14rem;
 }
 
-.booking-dashboard-toolbar .btn {
+.booking-dashboard-toolbar .btn,
+.booking-dashboard-pagination .btn,
+.booking-dashboard-tabs .btn {
   min-height: 3.15rem;
+}
+
+.booking-dashboard-table {
+  overflow-x: auto;
 }
 
 .booking-dashboard-table table {
@@ -1767,7 +1857,8 @@ html[data-theme="light"] .thankyou-logo-dark {
 
 .booking-dashboard-table tbody tr,
 .booking-dashboard-table tbody td {
-  height: 5.1rem;
+  height: auto;
+  min-height: 5.1rem;
 }
 
 .booking-dashboard-table tbody td {
@@ -1795,8 +1886,18 @@ html[data-theme="light"] .thankyou-logo-dark {
   white-space: nowrap;
 }
 
-.booking-dashboard-empty-row td {
-  color: transparent;
+.booking-dashboard-table td:nth-child(6) {
+  min-width: 16rem;
+  max-width: 22rem;
+}
+
+.booking-dashboard-services {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.4;
 }
 
 .booking-dashboard-table th,

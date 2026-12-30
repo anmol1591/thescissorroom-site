@@ -1,4 +1,5 @@
 import { ChatInbox } from "@/components/ChatInbox";
+import { StaffHeader } from "@/components/StaffHeader";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -7,5 +8,10 @@ export const metadata = {
 };
 
 export default function ChatInboxPage() {
-  return <ChatInbox />;
+  return (
+    <>
+      <StaffHeader />
+      <ChatInbox />
+    </>
+  );
 }

@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
-import { cancelBooking, isBookingId, listBookings, markBookingDone, parseBooking, saveBooking } from "@/lib/booking";
+import {
+  cancelBooking,
+  clearClosedBookings,
+  isBookingId,
+  listBookings,
+  markBookingDone,
+  parseBooking,
+  saveBooking,
+} from "@/lib/booking";
 import { BOOKING_SLOT_UNAVAILABLE } from "@/lib/booking-slots";
 import { authorizeStaff } from "@/lib/staff-auth";
 
@@ -35,6 +43,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: message }, { status: 409 });
     }
     return NextResponse.json({ error: "Could not save this booking." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = authorizeStaff(request);
+  if (!auth.ok) return auth.response;
+
+  let status = "";
+  let date = "";
+  try {
+    const body = (await request.json()) as { status?: unknown; date?: unknown };
+    status = typeof body.status === "string" ? body.status : "";
+    date = typeof body.date === "string" ? body.date.trim() : "";
+  } catch {
+    return NextResponse.json({ error: "Choose done or cancelled bookings to clear." }, { status: 400 });
+  }
+
+  if (status !== "done" && status !== "cancelled") {
+    return NextResponse.json({ error: "Choose done or cancelled bookings to clear." }, { status: 400 });
+  }
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return NextResponse.json({ error: "Please choose a date." }, { status: 400 });
+  }
+
+  try {
+    const deleted = await clearClosedBookings(status, date);
+    return NextResponse.json({ ok: true, deleted });
+  } catch {
+    return NextResponse.json({ error: "Could not clear these bookings." }, { status: 500 });
   }
 }
 
