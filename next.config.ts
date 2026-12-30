@@ -16,7 +16,7 @@ const contentSecurityPolicy = [
   "font-src 'self'",
   "media-src 'self'",
   "connect-src 'self' https://www.youtube.com",
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -34,9 +34,6 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "nodemailer"],
-  outputFileTracingIncludes: {
-    "/api/pdf/[name]": ["./content/pdfs/**"],
-  },
   images: {
     formats: ["image/avif", "image/webp"],
   },
@@ -47,26 +44,12 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: "/api/pdf/:name",
-        headers: [
-          { key: "Content-Disposition", value: "inline" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
-        ],
-      },
-    ];
-  },
-  async redirects() {
-    return [
-      {
         source: "/catalog/salon-services-catalog.pdf",
-        destination: "/view/catalog",
-        permanent: false,
+        headers: [{ key: "Content-Disposition", value: "inline" }],
       },
       {
         source: "/presentation/scissor-room-aesthetics-pmu.pdf",
-        destination: "/view/presentation",
-        permanent: false,
+        headers: [{ key: "Content-Disposition", value: "inline" }],
       },
     ];
   },

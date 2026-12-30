@@ -2,7 +2,7 @@
 
 Next.js site for The Scissor Room, a beauty salon in Zirakpur.
 
-Business name, address, hours, phone, and listing photos come from the public Google listing. The client section shows written reviews and a Google Maps review video. The site does not fetch live Google ratings or review counts. Salon services follow the salon services catalog. The catalog opens at `/view/catalog`. The aesthetics presentation opens at `/view/presentation`. Those PDFs are shown in the site viewer. Prices are not shown on the site.
+Business name, address, hours, phone, and listing photos come from the public Google listing. The client section shows written reviews and a Google Maps review video. The site does not fetch live Google ratings or review counts. Salon services follow the salon services catalog. The catalog PDF opens at `/catalog/salon-services-catalog.pdf`. The aesthetics presentation PDF opens at `/presentation/scissor-room-aesthetics-pmu.pdf`. Prices are not shown on the site.
 
 ```bash
 rm -rf .next

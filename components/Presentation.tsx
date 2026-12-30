@@ -27,6 +27,8 @@ export function Presentation() {
               <a
                 className="btn btn-primary presentation-download mt-6"
                 href={presentationPdf}
+                target="_blank"
+                rel="noreferrer"
                 data-testid="open-presentation"
               >
                 <CatalogIcon />

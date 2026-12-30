@@ -36,6 +36,8 @@ export function Services() {
                 <a
                   className="btn btn-primary"
                   href={catalogPdf}
+                  target="_blank"
+                  rel="noreferrer"
                   data-testid="open-catalog"
                 >
                   <CatalogIcon />

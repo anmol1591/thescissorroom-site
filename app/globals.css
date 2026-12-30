@@ -1969,20 +1969,6 @@ html[data-theme="light"] .thankyou-logo-dark {
   font-size: 2.4rem;
 }
 
-.pdf-view {
-  padding: calc(var(--header-height, 5.5rem) + 1.5rem) 0 3rem;
-}
-
-.pdf-view-frame {
-  display: block;
-  width: 100%;
-  height: min(80dvh, 56rem);
-  margin-top: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--bg-elev);
-}
-
 @media print {
   html[data-content-protect="on"] body * {
     visibility: hidden !important;
