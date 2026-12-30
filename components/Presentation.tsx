@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { presentationCover, presentationPdf } from "@/lib/presentation";
-import { DownloadIcon } from "./Icons";
+import { CatalogIcon } from "./Icons";
 import { PresentationSlider } from "./PresentationSlider";
 import { Reveal } from "./Reveal";
 
@@ -27,11 +27,10 @@ export function Presentation() {
               <a
                 className="btn btn-primary presentation-download mt-6"
                 href={presentationPdf}
-                download="The-Scissor-Room-Aesthetics-PMU-Services.pdf"
-                data-testid="download-presentation"
+                data-testid="open-presentation"
               >
-                <DownloadIcon />
-                Download presentation
+                <CatalogIcon />
+                Open presentation
               </a>
             </div>
           </div>

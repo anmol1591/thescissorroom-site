@@ -1,4 +1,4 @@
-export const presentationPdf = "/presentation/scissor-room-aesthetics-pmu.pdf";
+export const presentationPdf = "/view/presentation";
 export const presentationCover = "/presentation/cover.jpg";
 
 export const presentationServices = [

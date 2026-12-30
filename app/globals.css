@@ -1953,6 +1953,50 @@ html[data-theme="light"] .thankyou-logo-dark {
   color: var(--muted);
 }
 
+.content-protection-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.content-protection-cover p {
+  margin: 0;
+  font-family: var(--font-cormorant), serif;
+  font-size: 2.4rem;
+}
+
+.pdf-view {
+  padding: calc(var(--header-height, 5.5rem) + 1.5rem) 0 3rem;
+}
+
+.pdf-view-frame {
+  display: block;
+  width: 100%;
+  height: min(80dvh, 56rem);
+  margin-top: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--bg-elev);
+}
+
+@media print {
+  html[data-content-protect="on"] body * {
+    visibility: hidden !important;
+  }
+
+  html[data-content-protect="on"] body::after {
+    content: "Printing is not available.";
+    visibility: visible;
+    display: block;
+    padding: 2rem;
+    color: #1b1814;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

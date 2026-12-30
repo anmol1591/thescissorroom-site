@@ -73,7 +73,7 @@ export function parseBooking(body: unknown): BookingInput {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayInIndia()) {
     throw new Error("Please choose today or a later date.");
   }
-  if (!timeSlots.has(time)) throw new Error("Please choose a time from 10:30 AM to 7:30 PM.");
+  if (!timeSlots.has(time)) throw new Error("Please choose a time from 9:30 AM to 9:30 PM.");
   if (isPastBookingSlot(date, time)) throw new Error(BOOKING_SLOT_UNAVAILABLE);
   if (notes.length > 1000) throw new Error("Please keep notes under 1000 characters.");
 

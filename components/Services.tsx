@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { catalogCover, catalogDownloadName, catalogPdf } from "@/lib/salon";
+import { catalogCover, catalogPdf } from "@/lib/salon";
 import { CatalogSlider } from "./CatalogSlider";
-import { CatalogIcon, DownloadIcon } from "./Icons";
+import { CatalogIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
 export function Services() {
@@ -36,21 +36,10 @@ export function Services() {
                 <a
                   className="btn btn-primary"
                   href={catalogPdf}
-                  target="_blank"
-                  rel="noreferrer"
                   data-testid="open-catalog"
                 >
                   <CatalogIcon />
                   Open catalog
-                </a>
-                <a
-                  className="btn btn-ghost"
-                  href={catalogPdf}
-                  download={catalogDownloadName}
-                  data-testid="download-catalog"
-                >
-                  <DownloadIcon />
-                  Download catalog
                 </a>
               </div>
             </div>

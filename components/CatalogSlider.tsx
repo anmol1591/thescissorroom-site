@@ -128,8 +128,6 @@ export function CatalogSlider() {
               <a
                 className="btn btn-primary catalog-open"
                 href={catalogPdf}
-                target="_blank"
-                rel="noreferrer"
                 data-testid="open-catalog-card"
               >
                 <CatalogIcon />

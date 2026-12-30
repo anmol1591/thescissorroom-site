@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Ubuntu } from "next/font/google";
+import { ContentProtection } from "@/components/ContentProtection";
 import "./globals.css";
 
 const ubuntu = Ubuntu({
@@ -32,6 +33,7 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         {children}
+        <ContentProtection />
       </body>
     </html>
   );

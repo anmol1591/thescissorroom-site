@@ -1,14 +1,20 @@
-export const BOOKING_SLOT_LIMIT = 3;
+export const BOOKING_SLOT_LIMIT = 6;
 export const BOOKING_SLOT_UNAVAILABLE = "This time slot is not available.";
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
-export const bookingTimeSlots = Array.from({ length: 19 }, (_, index) => {
-  const minutes = 10 * 60 + 30 + index * 30;
-  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-});
+const bookingSlotStart = 9 * 60 + 30;
+const bookingSlotEnd = 21 * 60 + 30;
+
+export const bookingTimeSlots = Array.from(
+  { length: (bookingSlotEnd - bookingSlotStart) / 30 + 1 },
+  (_, index) => {
+    const minutes = bookingSlotStart + index * 30;
+    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+  },
+);
 
 export const bookingTimeSlotSet = new Set(bookingTimeSlots);
 

@@ -24,9 +24,8 @@ export const hours = [
   { day: "Saturday", time: "9 AM–10 PM" },
 ];
 
-export const catalogPdf = "/catalog/salon-services-catalog.pdf";
+export const catalogPdf = "/view/catalog";
 export const catalogCover = "/catalog/cover.jpg";
-export const catalogDownloadName = "The-Scissor-Room-Salon-Services-Catalog.pdf";
 
 export const serviceCategories = [
   {
