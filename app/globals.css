@@ -795,6 +795,68 @@ html[data-theme="light"] .btn-primary {
   aspect-ratio: auto;
 }
 
+.client-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  overflow: hidden;
+}
+
+.client-video-frame .client-video-player {
+  height: 100%;
+  aspect-ratio: auto;
+  pointer-events: none;
+}
+
+.client-video-frame .client-video-player.is-waiting {
+  opacity: 0;
+}
+
+.client-video-frame .review-video-play {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  aspect-ratio: auto;
+}
+
+.review-video-badge,
+.review-video-control {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 4.1rem;
+  height: 4.1rem;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  background: rgba(8, 9, 11, 0.78);
+  color: #fff;
+  transform: translate(-50%, -50%);
+}
+
+.review-video-control {
+  top: auto;
+  bottom: 0.75rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .review-video,
 .client-video-player {
   display: block;
@@ -1011,7 +1073,8 @@ textarea:focus {
   overflow: auto;
 }
 
-.picker-pop-portal.service-pop {
+.picker-pop-portal.service-pop,
+.picker-pop-portal.picker-times {
   position: fixed;
   margin-top: 0;
 }

@@ -10,7 +10,7 @@ import {
   reviews,
 } from "@/lib/salon";
 import { GalleryDialog } from "./GalleryDialog";
-import { ArrowLeftIcon, ArrowRightIcon, ImagesIcon, PlayIcon } from "./Icons";
+import { ArrowLeftIcon, ArrowRightIcon, ImagesIcon, ReviewPauseIcon, ReviewPlayIcon } from "./Icons";
 import { Reveal } from "./Reveal";
 
 const DESKTOP_VIDEO_ROW = 3;
@@ -32,10 +32,15 @@ function scrollTrack(
 export function ClientFeel() {
   const [active, setActive] = useState<string | null>(null);
   const [reviewVideoOn, setReviewVideoOn] = useState(false);
+  const [reviewPaused, setReviewPaused] = useState(true);
+  const [youtubePaused, setYoutubePaused] = useState(false);
+  const [youtubeStarted, setYoutubeStarted] = useState(false);
+  const youtubeStartedRef = useRef(false);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
   const reviewTrack = useRef<HTMLDivElement>(null);
   const videoTrack = useRef<HTMLDivElement>(null);
   const reviewVideoRef = useRef<HTMLVideoElement>(null);
+  const youtubeRef = useRef<HTMLIFrameElement>(null);
   const visibleGallery = gallery.slice(0, DESKTOP_GALLERY_PREVIEW);
   const videoCount = 1 + clientVideos.length;
   const videosUseDesktopSlider = videoCount > DESKTOP_VIDEO_ROW;
@@ -58,16 +63,127 @@ export function ClientFeel() {
     scrollTrack(videoTrack.current, ".video-slide", direction, instant ? "auto" : "smooth");
   }
 
+  function commandYoutube(func: "playVideo" | "pauseVideo") {
+    youtubeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "command", func, args: [] }),
+      "https://www.youtube-nocookie.com",
+    );
+  }
+
+  function pauseReviewVideo() {
+    const video = reviewVideoRef.current;
+    if (!video) return;
+    video.pause();
+    setReviewPaused(true);
+  }
+
   function playReviewVideo() {
     const video = reviewVideoRef.current;
+    setActive(null);
+    setYoutubePaused(false);
     setReviewVideoOn(true);
+    setReviewPaused(false);
     if (!video) return;
     video.playsInline = true;
     video.setAttribute("playsinline", "true");
     video.setAttribute("webkit-playsinline", "true");
     const attempt = video.play();
-    if (attempt) void attempt.catch(() => undefined);
+    if (attempt) void attempt.catch(() => setReviewPaused(true));
   }
+
+  function playClientVideo(id: string) {
+    pauseReviewVideo();
+    setReviewVideoOn(false);
+    setYoutubePaused(false);
+    setYoutubeStarted(false);
+    youtubeStartedRef.current = false;
+    setActive(id);
+  }
+
+  function toggleReviewVideo() {
+    const video = reviewVideoRef.current;
+    if (!video) return;
+    if (video.paused) playReviewVideo();
+    else pauseReviewVideo();
+  }
+
+  function toggleClientVideo() {
+    if (!active) return;
+    if (youtubePaused) {
+      commandYoutube("playVideo");
+      setYoutubePaused(false);
+    } else {
+      commandYoutube("pauseVideo");
+      setYoutubePaused(true);
+    }
+  }
+
+  useEffect(() => {
+    if (!active) return;
+
+    function readState(data: unknown): number | null {
+      if (!data || typeof data !== "object") return null;
+      const payload = data as { event?: string; info?: number | { playerState?: number } };
+      if (payload.event === "onStateChange" && typeof payload.info === "number") return payload.info;
+      if (payload.info && typeof payload.info === "object" && typeof payload.info.playerState === "number") {
+        return payload.info.playerState;
+      }
+      return null;
+    }
+
+    function onMessage(event: MessageEvent) {
+      if (event.origin !== "https://www.youtube-nocookie.com" && event.origin !== "https://www.youtube.com") return;
+      let data: unknown = event.data;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (data && typeof data === "object" && (data as { event?: string }).event === "onError") {
+        youtubeStartedRef.current = false;
+        setYoutubeStarted(false);
+        return;
+      }
+      const state = readState(data);
+      if (state === 1) {
+        youtubeStartedRef.current = true;
+        setYoutubeStarted(true);
+        setYoutubePaused(false);
+      }
+      if (state === 2) setYoutubePaused(true);
+    }
+
+    function listen() {
+      youtubeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+        "https://www.youtube-nocookie.com",
+      );
+      commandYoutube("playVideo");
+    }
+
+    window.addEventListener("message", onMessage);
+    const iframe = youtubeRef.current;
+    iframe?.addEventListener("load", listen);
+    listen();
+    const retry = window.setInterval(listen, 700);
+    const stopRetry = window.setTimeout(() => window.clearInterval(retry), 6000);
+    const giveUp = window.setTimeout(() => {
+      if (!youtubeStartedRef.current) {
+        setActive(null);
+        setYoutubeStarted(false);
+      }
+    }, 7000);
+
+    return () => {
+      window.removeEventListener("message", onMessage);
+      iframe?.removeEventListener("load", listen);
+      window.clearInterval(retry);
+      window.clearTimeout(stopRetry);
+      window.clearTimeout(giveUp);
+    };
+  }, [active]);
 
   function showMoreGallery() {
     const previewCount = window.matchMedia("(max-width: 767px)").matches
@@ -144,7 +260,15 @@ export function ClientFeel() {
                     playsInline
                     preload="none"
                     controls={false}
-                    onEnded={() => setReviewVideoOn(false)}
+                    onPlay={() => {
+                      setReviewVideoOn(true);
+                      setReviewPaused(false);
+                    }}
+                    onPause={() => setReviewPaused(true)}
+                    onEnded={() => {
+                      setReviewVideoOn(false);
+                      setReviewPaused(true);
+                    }}
                   />
                   {!reviewVideoOn && (
                     <button
@@ -160,12 +284,21 @@ export function ClientFeel() {
                         sizes="(max-width: 767px) 86vw, 24rem"
                         className="object-cover object-[center_28%]"
                       />
-                      <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
-                        <span className="inline-flex items-center gap-2">
-                          <PlayIcon />
-                          Play review video
-                        </span>
+                      <span className="review-video-badge" aria-hidden="true">
+                        <ReviewPlayIcon />
                       </span>
+                      <span className="sr-only">Play review video</span>
+                    </button>
+                  )}
+                  {reviewVideoOn && (
+                    <button
+                      type="button"
+                      className="review-video-control"
+                      data-testid="review-video-toggle"
+                      aria-label={reviewPaused ? "Play review video" : "Pause review video"}
+                      onClick={toggleReviewVideo}
+                    >
+                      {reviewPaused ? <ReviewPlayIcon /> : <ReviewPauseIcon />}
                     </button>
                   )}
                 </div>
@@ -180,19 +313,52 @@ export function ClientFeel() {
               <Reveal key={video.id} className="video-slide">
                 <article className="card overflow-hidden" data-testid="client-video-card">
                   {active === video.id ? (
-                    <iframe
-                      className="client-video-player"
-                      src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`}
-                      title={video.title}
-                      allow="autoplay; encrypted-media"
-                      allowFullScreen
-                    />
+                    <div className="client-video-frame">
+                      <iframe
+                        ref={youtubeRef}
+                        className={`client-video-player${youtubeStarted ? "" : " is-waiting"}`}
+                        src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=${typeof window === "undefined" ? "" : window.location.origin}`}
+                        title={video.title}
+                        allow="autoplay; encrypted-media"
+                      />
+                      {!youtubeStarted && (
+                        <button
+                          type="button"
+                          className="client-video-thumb review-video-play"
+                          data-testid="video-thumb"
+                          onClick={() => playClientVideo(video.id)}
+                        >
+                          <Image
+                            src={video.poster}
+                            alt={video.title}
+                            fill
+                            sizes="(max-width: 767px) 86vw, 24rem"
+                            className="object-cover"
+                          />
+                          <span className="review-video-badge" aria-hidden="true">
+                            <ReviewPlayIcon />
+                          </span>
+                          <span className="sr-only">Play client video</span>
+                        </button>
+                      )}
+                      {youtubeStarted && (
+                        <button
+                          type="button"
+                          className="review-video-control"
+                          data-testid="client-video-toggle"
+                          aria-label={youtubePaused ? "Play client video" : "Pause client video"}
+                          onClick={toggleClientVideo}
+                        >
+                          {youtubePaused ? <ReviewPlayIcon /> : <ReviewPauseIcon />}
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <button
                       type="button"
                       className="client-video-thumb"
                       data-testid="video-thumb"
-                      onClick={() => setActive(video.id)}
+                      onClick={() => playClientVideo(video.id)}
                     >
                       <Image
                         src={video.poster}
@@ -201,12 +367,10 @@ export function ClientFeel() {
                         sizes="(max-width: 767px) 86vw, 24rem"
                         className="object-cover"
                       />
-                      <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
-                        <span className="inline-flex items-center gap-2">
-                          <PlayIcon />
-                          Play client video
-                        </span>
+                      <span className="review-video-badge" aria-hidden="true">
+                        <ReviewPlayIcon />
                       </span>
+                      <span className="sr-only">Play client video</span>
                     </button>
                   )}
                   <div className="p-5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BOOKING_SLOT_UNAVAILABLE, bookingTimeSlots } from "@/lib/booking-slots";
 
@@ -41,28 +41,37 @@ function usePortalBox(open: boolean, rootRef: { current: HTMLElement | null }, p
   const popRef = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<CSSProperties>({});
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !rootRef.current) return;
     function update() {
       const rect = rootRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.max(rect.width, 18 * 16);
+      const width = Math.min(Math.max(rect.width, 18 * 16), window.innerWidth - 16);
       const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const openAbove = preferAbove || spaceBelow < 280;
+      const headerBottom = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+      const gap = 8;
+      const spaceBelow = window.innerHeight - rect.bottom - gap - 8;
+      const spaceAbove = rect.top - Math.max(headerBottom, 8) - gap;
+      const menuHeight = popRef.current?.offsetHeight || 280;
+      const openAbove = preferAbove || (spaceBelow < Math.min(menuHeight, 280) && spaceAbove > spaceBelow);
+      const available = Math.max(120, openAbove ? spaceAbove : spaceBelow);
+      const maxHeight = Math.min(352, available);
       setStyle({
         position: "fixed",
         left,
         width,
         zIndex: 70,
-        top: openAbove ? undefined : rect.bottom + 8,
-        bottom: openAbove ? window.innerHeight - rect.top + 8 : undefined,
+        maxHeight,
+        top: openAbove ? undefined : rect.bottom + gap,
+        bottom: openAbove ? window.innerHeight - rect.top + gap : undefined,
       });
     }
     update();
+    const frame = window.requestAnimationFrame(update);
     window.addEventListener("scroll", update, true);
     window.addEventListener("resize", update);
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
@@ -213,22 +222,28 @@ export function TimeField({
   onChange,
   invalid = false,
   fullSlots = [],
+  portal = false,
+  preferAbove = false,
   testId = "time-trigger",
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
   fullSlots?: string[];
+  portal?: boolean;
+  preferAbove?: boolean;
   testId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<{ left: number; top: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { popRef, style } = usePortalBox(open && portal, rootRef, preferAbove);
 
   useEffect(() => {
     if (!open) return;
     function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !popRef.current?.contains(target)) setOpen(false);
     }
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
@@ -239,7 +254,7 @@ export function TimeField({
       window.removeEventListener("mousedown", onPointer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, popRef]);
 
   useEffect(() => {
     if (!open) setTip(null);
@@ -276,40 +291,49 @@ export function TimeField({
           <path d="M12 8v4.2l2.6 1.6" />
         </svg>
       </button>
-      {open && (
-        <div className="picker-pop picker-times" role="listbox" aria-label="Choose a time">
-          {timeSlots.map((slot) => {
-            const unavailable = fullSlots.includes(slot);
-            return (
-              <span
-                key={slot}
-                className={`time-slot${unavailable ? " is-full" : ""}`}
-                title={unavailable ? BOOKING_SLOT_UNAVAILABLE : undefined}
-                onMouseEnter={(event) => {
-                  if (unavailable) showUnavailableTip(event.currentTarget);
-                }}
-                onMouseLeave={() => setTip(null)}
-              >
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={slot === value}
-                  aria-disabled={unavailable || undefined}
-                  disabled={unavailable}
-                  className={slot === value ? "is-selected" : ""}
-                  onClick={() => {
-                    if (unavailable) return;
-                    onChange(slot);
-                    setOpen(false);
+      {open && (() => {
+        const menu = (
+          <div
+            ref={popRef}
+            className={`picker-pop picker-times${portal ? " picker-pop-portal" : ""}`}
+            role="listbox"
+            aria-label="Choose a time"
+            style={portal ? style : undefined}
+          >
+            {timeSlots.map((slot) => {
+              const unavailable = fullSlots.includes(slot);
+              return (
+                <span
+                  key={slot}
+                  className={`time-slot${unavailable ? " is-full" : ""}`}
+                  title={unavailable ? BOOKING_SLOT_UNAVAILABLE : undefined}
+                  onMouseEnter={(event) => {
+                    if (unavailable) showUnavailableTip(event.currentTarget);
                   }}
+                  onMouseLeave={() => setTip(null)}
                 >
-                  {formatTime(slot)}
-                </button>
-              </span>
-            );
-          })}
-        </div>
-      )}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={slot === value}
+                    aria-disabled={unavailable || undefined}
+                    disabled={unavailable}
+                    className={slot === value ? "is-selected" : ""}
+                    onClick={() => {
+                      if (unavailable) return;
+                      onChange(slot);
+                      setOpen(false);
+                    }}
+                  >
+                    {formatTime(slot)}
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        );
+        return portal ? createPortal(menu, document.body) : menu;
+      })()}
       {tip &&
         createPortal(
           <span
@@ -332,6 +356,7 @@ export function ServiceField({
   invalid = false,
   readOnly = false,
   portal = false,
+  preferAbove = false,
   testId = "service-trigger",
 }: {
   groups: { label: string; options: string[] }[];
@@ -340,11 +365,12 @@ export function ServiceField({
   invalid?: boolean;
   readOnly?: boolean;
   portal?: boolean;
+  preferAbove?: boolean;
   testId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const { popRef, style } = usePortalBox(open && portal, rootRef, false);
+  const { popRef, style } = usePortalBox(open && portal, rootRef, preferAbove);
 
   useEffect(() => {
     if (!open) return;

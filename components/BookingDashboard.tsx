@@ -333,6 +333,8 @@ export function BookingDashboard() {
                   <DateField
                     value={addDate}
                     min={today}
+                    portal
+                    preferAbove
                     testId="whatsapp-date"
                     onChange={(value) => {
                       setAddDate(value);
@@ -345,6 +347,8 @@ export function BookingDashboard() {
                   <TimeField
                     value={addTime}
                     fullSlots={unavailableSlots}
+                    portal
+                    preferAbove
                     testId="whatsapp-time"
                     onChange={setAddTime}
                   />
@@ -354,6 +358,8 @@ export function BookingDashboard() {
                   <ServiceField
                     groups={serviceGroups}
                     value={addServices}
+                    portal
+                    preferAbove
                     testId="whatsapp-services"
                     onChange={setAddServices}
                   />

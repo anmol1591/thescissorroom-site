@@ -49,6 +49,23 @@ export function PlayIcon(props: IconProps) {
   );
 }
 
+export function ReviewPlayIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M8.1 5.35c-.72-.43-1.6.1-1.6.93v11.44c0 .83.88 1.36 1.6.93l9.35-5.72c.7-.43.7-1.43 0-1.86L8.1 5.35Z" />
+    </svg>
+  );
+}
+
+export function ReviewPauseIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6.1" y="5" width="4.1" height="14" rx="1.7" />
+      <rect x="13.8" y="5" width="4.1" height="14" rx="1.7" />
+    </svg>
+  );
+}
+
 export function MapIcon(props: IconProps) {
   return (
     <Svg {...props}>
