@@ -713,6 +713,16 @@ html[data-theme="light"] .btn-primary {
   animation: floaty 4.5s ease-in-out infinite;
 }
 
+.float-actions {
+  position: fixed;
+  right: 1rem;
+  bottom: 1.5rem;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .chat-fab {
   width: 3.5rem;
   height: 3.5rem;
@@ -1459,6 +1469,7 @@ html[data-theme="light"] .theme-switch {
 
 main,
 footer,
+.float-actions,
 .chat-fab,
 [data-testid="chat-window"] {
   transition: filter 0.45s ease;
@@ -1466,6 +1477,7 @@ footer,
 
 body.menu-open main,
 body.menu-open footer,
+body.menu-open .float-actions,
 body.menu-open .chat-fab,
 body.menu-open [data-testid="chat-window"] {
   filter: blur(16px);

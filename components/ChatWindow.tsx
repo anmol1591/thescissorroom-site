@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { salon } from "@/lib/salon";
 import { ChatIcon, CloseIcon, SendIcon } from "./Icons";
+import { SiteAudio } from "./SiteAudio";
 
 type ChatMessage = { id?: string; sender: "guest" | "room"; body: string };
 
@@ -142,15 +143,18 @@ export function ChatWindow() {
 
   return (
     <>
-      <button
-        type="button"
-        className="chat-fab btn btn-primary fixed right-4 bottom-6 z-50"
-        onClick={() => setOpen(true)}
-        aria-label="Open chat"
-        data-testid="open-chat"
-      >
-        <ChatIcon />
-      </button>
+      <div className="float-actions" data-testid="float-actions">
+        <SiteAudio />
+        <button
+          type="button"
+          className="chat-fab btn btn-primary"
+          onClick={() => setOpen(true)}
+          aria-label="Open chat"
+          data-testid="open-chat"
+        >
+          <ChatIcon />
+        </button>
+      </div>
 
       {open && (
         <div

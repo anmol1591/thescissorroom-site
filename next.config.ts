@@ -57,6 +57,7 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Disposition", value: "inline" }],
       },
       { source: "/videos/:path*", headers: longCacheHeaders },
+      { source: "/audio/:path*", headers: longCacheHeaders },
       { source: "/images/:path*", headers: longCacheHeaders },
       { source: "/logo-light.png", headers: longCacheHeaders },
       { source: "/logo-dark.png", headers: longCacheHeaders },

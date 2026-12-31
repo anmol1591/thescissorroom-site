@@ -40,6 +40,25 @@ export function ChatIcon(props: IconProps) {
   );
 }
 
+export function SoundOffIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4.5 9.5h3.2L12 6.2v11.6L7.7 14.5H4.5z" />
+      <path d="m16 9.2 4.2 5.6M20.2 9.2 16 14.8" />
+    </Svg>
+  );
+}
+
+export function SoundOnIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4.5 9.5h3.2L12 6.2v11.6L7.7 14.5H4.5z" />
+      <path d="M15.4 9.2a3.4 3.4 0 0 1 0 5.6" />
+      <path d="M17.6 7.2a6.2 6.2 0 0 1 0 9.6" />
+    </Svg>
+  );
+}
+
 export function PlayIcon(props: IconProps) {
   return (
     <Svg {...props}>
