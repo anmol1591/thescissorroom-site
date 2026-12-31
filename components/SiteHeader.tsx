@@ -2,18 +2,19 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { salon } from "@/lib/salon";
 import { SiteLogo } from "./SiteLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
-const links = [
-  { href: "#top", label: "Home" },
-  { href: "#services", label: "Services" },
-  { href: "#aesthetics", label: "Aesthetics" },
-  { href: "#offers", label: "Offers" },
-  { href: "#clients", label: "Clients" },
-  { href: "#book", label: "Book" },
-  { href: "#visit", label: "Visit" },
+const sectionLinks = [
+  { hash: "#top", label: "Home" },
+  { hash: "#services", label: "Services" },
+  { hash: "#aesthetics", label: "Aesthetics" },
+  { hash: "#offers", label: "Offers" },
+  { hash: "#clients", label: "Clients" },
+  { hash: "#book", label: "Book" },
+  { hash: "#visit", label: "Visit" },
 ];
 
 function prefersReducedMotion() {
@@ -40,8 +41,17 @@ function restoreScroll(scrollY: number) {
 }
 
 export function SiteHeader() {
+  const pathname = usePathname() || "/";
+  const onHome = pathname === "/";
+  const links = [
+    ...sectionLinks.map((link) => ({
+      href: onHome ? link.hash : link.hash === "#top" ? "/" : `/${link.hash}`,
+      label: link.label,
+    })),
+    { href: "/membership", label: "Membership" },
+  ];
   const [open, setOpen] = useState(false);
-  const [overHero, setOverHero] = useState(true);
+  const [overHero, setOverHero] = useState(onHome);
   const [scrolled, setScrolled] = useState(false);
   const [mounted, setMounted] = useState(false);
   const lockedScrollY = useRef(0);
@@ -75,13 +85,13 @@ export function SiteHeader() {
   useEffect(() => {
     function onScroll() {
       if (document.documentElement.classList.contains("menu-locked")) return;
-      setOverHero(window.scrollY < window.innerHeight * 0.72);
-      setScrolled(window.scrollY > window.innerHeight - 72);
+      setOverHero(onHome && window.scrollY < window.innerHeight * 0.72);
+      setScrolled(!onHome || window.scrollY > window.innerHeight - 72);
     }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [onHome]);
 
   useEffect(() => {
     if (!open) return;
@@ -126,6 +136,10 @@ export function SiteHeader() {
   }, [open]);
 
   function goToSection(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (!href.startsWith("#")) {
+      if (open) setOpen(false);
+      return;
+    }
     event.preventDefault();
     if (open) {
       pendingHash.current = href;
@@ -139,10 +153,10 @@ export function SiteHeader() {
     <header className={`site-header${overHero ? " over-hero" : ""}${scrolled ? " is-scrolled" : ""}${open ? " menu-open" : ""}`}>
       <div className="shell flex items-center justify-between gap-3 py-3">
         <a
-          href="#top"
+          href={onHome ? "#top" : "/"}
           className="site-logo-link"
           aria-label="The Scissor Room"
-          onClick={(event) => goToSection(event, "#top")}
+          onClick={onHome ? (event) => goToSection(event, "#top") : undefined}
         >
           <SiteLogo />
         </a>
