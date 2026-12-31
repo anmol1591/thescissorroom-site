@@ -17,7 +17,6 @@ export function SiteLogo() {
         alt=""
         width={340}
         height={244}
-        priority
       />
     </>
   );

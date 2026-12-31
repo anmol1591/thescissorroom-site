@@ -113,7 +113,7 @@ export function CatalogSlider() {
                 src={category.image}
                 alt={category.imageAlt}
                 fill
-                sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 30vw"
+                sizes="(max-width: 767px) 86vw, (max-width: 1023px) 44vw, 24rem"
               />
             </div>
             <div className="presentation-card-copy slider-card-copy">

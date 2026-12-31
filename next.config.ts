@@ -4,6 +4,7 @@ const scriptSrc = [
   "'self'",
   "'unsafe-inline'",
   "https://www.youtube.com",
+  "https://www.youtube-nocookie.com",
   "https://s.ytimg.com",
   ...(process.env.NODE_ENV !== "production" ? ["'unsafe-eval'"] : []),
 ].join(" ");
@@ -15,13 +16,17 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://i.ytimg.com https://img.youtube.com",
   "font-src 'self'",
   "media-src 'self'",
-  "connect-src 'self' https://www.youtube.com",
+  "connect-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
+
+const longCacheHeaders = [
+  { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+];
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
@@ -51,6 +56,11 @@ const nextConfig: NextConfig = {
         source: "/presentation/scissor-room-aesthetics-pmu.pdf",
         headers: [{ key: "Content-Disposition", value: "inline" }],
       },
+      { source: "/videos/:path*", headers: longCacheHeaders },
+      { source: "/images/:path*", headers: longCacheHeaders },
+      { source: "/logo-light.png", headers: longCacheHeaders },
+      { source: "/logo-dark.png", headers: longCacheHeaders },
+      { source: "/favicon.ico", headers: longCacheHeaders },
     ];
   },
 };

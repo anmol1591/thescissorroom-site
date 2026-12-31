@@ -584,6 +584,7 @@ html[data-theme="light"] .btn-primary {
   min-height: 100dvh;
   margin-top: 0;
   color: var(--hero-text);
+  background: #1c1814;
 }
 
 .hero .kicker {
@@ -638,18 +639,31 @@ html[data-theme="light"] .btn-primary {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  background: #1c1814;
+}
+
+.hero-video img {
+  z-index: 1;
 }
 
 .hero-player {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 0.9s ease;
+  z-index: 0;
+  opacity: 1;
   pointer-events: none;
 }
 
+.hero-video.is-ready img {
+  z-index: 0;
+}
+
 .hero-video.is-ready .hero-player {
-  opacity: 1;
+  z-index: 2;
+}
+
+.hero-video > .absolute.inset-0 {
+  z-index: 3;
 }
 
 .hero-player {
@@ -1810,7 +1824,15 @@ html[data-theme="light"] .thankyou-logo-dark {
 .booking-dashboard-add-grid .booking-dashboard-add-wide {
   display: grid;
   gap: 0.45rem;
+  align-content: start;
+  min-width: 0;
   font-size: 0.92rem;
+}
+
+.booking-dashboard-add .picker,
+.booking-dashboard-add .picker-trigger {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .booking-dashboard-add .btn {

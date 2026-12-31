@@ -213,11 +213,13 @@ export function TimeField({
   onChange,
   invalid = false,
   fullSlots = [],
+  testId = "time-trigger",
 }: {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
   fullSlots?: string[];
+  testId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState<{ left: number; top: number } | null>(null);
@@ -266,7 +268,7 @@ export function TimeField({
         className={`picker-trigger${invalid ? " is-invalid" : ""}`}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        data-testid="time-trigger"
+        data-testid={testId}
       >
         <span>{value ? formatTime(value) : "Choose a time"}</span>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">

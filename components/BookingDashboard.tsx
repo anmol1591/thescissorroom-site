@@ -1,11 +1,11 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { bookingTimeSlots, pastBookingSlotsForDate, todayInIndia } from "@/lib/booking-slots";
+import { pastBookingSlotsForDate, todayInIndia } from "@/lib/booking-slots";
 import { presentationServices } from "@/lib/presentation";
 import { serviceCategories } from "@/lib/salon";
 import { BookingConfirmDialog } from "./BookingConfirmDialog";
-import { DateField, ServiceField } from "./BookingPickers";
+import { DateField, ServiceField, TimeField } from "./BookingPickers";
 
 const PAGE_SIZE = 10;
 const serviceGroups = [
@@ -330,44 +330,34 @@ export function BookingDashboard() {
                 </label>
                 <label>
                   Date
-                  <input
-                    name="date"
-                    type="date"
-                    min={today}
+                  <DateField
                     value={addDate}
-                    onChange={(event) => {
-                      setAddDate(event.target.value);
+                    min={today}
+                    testId="whatsapp-date"
+                    onChange={(value) => {
+                      setAddDate(value);
                       setAddTime("");
                     }}
-                    data-testid="whatsapp-date"
                   />
                 </label>
                 <label>
                   Time
-                  <select
-                    name="time"
+                  <TimeField
                     value={addTime}
-                    onChange={(event) => setAddTime(event.target.value)}
-                    data-testid="whatsapp-time"
-                  >
-                    <option value="">Choose a time</option>
-                    {bookingTimeSlots.map((slot) => (
-                      <option key={slot} value={slot} disabled={unavailableSlots.includes(slot)}>
-                        {formatTime(slot)}
-                        {unavailableSlots.includes(slot) ? " · unavailable" : ""}
-                      </option>
-                    ))}
-                  </select>
+                    fullSlots={unavailableSlots}
+                    testId="whatsapp-time"
+                    onChange={setAddTime}
+                  />
                 </label>
-                <div className="booking-dashboard-add-wide">
-                  <span>Services</span>
+                <label>
+                  Services
                   <ServiceField
                     groups={serviceGroups}
                     value={addServices}
                     testId="whatsapp-services"
                     onChange={setAddServices}
                   />
-                </div>
+                </label>
                 <label className="booking-dashboard-add-wide">
                   Notes
                   <textarea name="notes" rows={3} data-testid="whatsapp-notes" />

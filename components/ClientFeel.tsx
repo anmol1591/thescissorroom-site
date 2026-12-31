@@ -141,9 +141,8 @@ export function ClientFeel() {
                     ref={reviewVideoRef}
                     className="review-video"
                     src={googleReviewVideo.src}
-                    poster={googleReviewVideo.poster}
                     playsInline
-                    preload="auto"
+                    preload="none"
                     controls={false}
                     onEnded={() => setReviewVideoOn(false)}
                   />
@@ -158,7 +157,7 @@ export function ClientFeel() {
                         src={googleReviewVideo.poster}
                         alt={googleReviewVideo.title}
                         fill
-                        sizes="(max-width: 767px) 86vw, 30vw"
+                        sizes="(max-width: 767px) 86vw, 24rem"
                         className="object-cover object-[center_28%]"
                       />
                       <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
@@ -183,7 +182,7 @@ export function ClientFeel() {
                   {active === video.id ? (
                     <iframe
                       className="client-video-player"
-                      src={`https://www.youtube.com/embed/${video.id}?autoplay=1`}
+                      src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1`}
                       title={video.title}
                       allow="autoplay; encrypted-media"
                       allowFullScreen
@@ -199,7 +198,7 @@ export function ClientFeel() {
                         src={video.poster}
                         alt={video.title}
                         fill
-                        sizes="(max-width: 767px) 86vw, 30vw"
+                        sizes="(max-width: 767px) 86vw, 24rem"
                         className="object-cover"
                       />
                       <span className="absolute inset-0 grid place-items-center bg-black/35 text-white">
@@ -243,7 +242,13 @@ export function ClientFeel() {
                   data-testid="gallery-thumb"
                 >
                   <span className="relative block aspect-[3/4] overflow-hidden rounded-2xl">
-                    <Image src={item.src} alt={item.alt} fill className="object-cover" />
+                    <Image
+                      src={item.src}
+                      alt={item.alt}
+                      fill
+                      sizes="(max-width: 767px) 46vw, 24rem"
+                      className="object-cover"
+                    />
                   </span>
                   <span className="mt-2 block text-left text-xs text-[var(--muted)]">{item.caption}</span>
                 </button>

@@ -5,38 +5,25 @@ import { useEffect, useRef, useState } from "react";
 import { salon } from "@/lib/salon";
 import { CalendarIcon, ChatIcon, PlayIcon } from "./Icons";
 
-type YTPlayer = {
-  destroy: () => void;
-  mute: () => void;
-  playVideo: () => void;
-  setSize?: (width: number, height: number) => void;
-};
+const YOUTUBE_HOST = "https://www.youtube-nocookie.com";
 
-type YTNamespace = {
-  Player: new (
-    element: HTMLElement,
-    options: {
-      videoId: string;
-      playerVars: Record<string, string | number>;
-      events: {
-        onReady: (event: { target: YTPlayer }) => void;
-        onError: () => void;
-        onStateChange: (event: { data: number; target: YTPlayer }) => void;
-      };
-    },
-  ) => YTPlayer;
-};
-
-declare global {
-  interface Window {
-    YT?: YTNamespace;
-    onYouTubeIframeAPIReady?: () => void;
+function readPlayerState(data: unknown): number | null {
+  if (!data || typeof data !== "object") return null;
+  const payload = data as {
+    event?: string;
+    info?: number | { playerState?: number; currentTime?: number };
+  };
+  if (payload.event === "onStateChange" && typeof payload.info === "number") return payload.info;
+  if (payload.info && typeof payload.info === "object") {
+    if (typeof payload.info.playerState === "number") return payload.info.playerState;
+    if (typeof payload.info.currentTime === "number" && payload.info.currentTime > 0.2) return 1;
   }
+  return null;
 }
 
 export function Hero() {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<YTPlayer | null>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [playerOn, setPlayerOn] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -51,8 +38,7 @@ export function Hero() {
       else nextWidth = height * ratio;
       const sizedWidth = Math.ceil(nextWidth);
       const sizedHeight = Math.ceil(nextHeight);
-      playerRef.current?.setSize?.(sizedWidth, sizedHeight);
-      const iframe = document.querySelector<HTMLIFrameElement>(".hero-player iframe");
+      const iframe = frameRef.current;
       if (!iframe) return;
       iframe.style.setProperty("width", `${sizedWidth}px`, "important");
       iframe.style.setProperty("height", `${sizedHeight}px`, "important");
@@ -61,69 +47,92 @@ export function Hero() {
     coverHero();
     window.addEventListener("resize", coverHero);
     return () => window.removeEventListener("resize", coverHero);
-  }, [ready]);
+  }, [playerOn, ready]);
 
   useEffect(() => {
-    let player: YTPlayer | null = null;
     let cancelled = false;
+    let idleId = 0;
+    let timeoutId = 0;
+    let frameId = 0;
 
-    function mountPlayer() {
-      if (cancelled || !hostRef.current || !window.YT?.Player || player) return;
-      player = new window.YT.Player(hostRef.current, {
-        videoId: salon.heroVideoId,
-        playerVars: {
-          autoplay: 1,
-          mute: 1,
-          loop: 1,
-          playlist: salon.heroVideoId,
-          controls: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          rel: 0,
-          iv_load_policy: 3,
-          disablekb: 1,
-          fs: 0,
-          origin: window.location.origin,
-        },
-        events: {
-          onReady: (event) => {
-            playerRef.current = event.target;
-            event.target.mute();
-            event.target.playVideo();
-            if (!cancelled) setReady(true);
-          },
-          onError: () => {
-            if (!cancelled) setReady(false);
-          },
-          onStateChange: (event) => {
-            if (event.data === 0) event.target.playVideo();
-          },
-        },
-      });
-    }
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
 
-    if (window.YT?.Player) {
-      mountPlayer();
-    } else {
-      const previous = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        previous?.();
-        mountPlayer();
-      };
-      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
-        const script = document.createElement("script");
-        script.src = "https://www.youtube.com/iframe_api";
-        script.async = true;
-        document.body.appendChild(script);
+    function schedulePlayer() {
+      if (cancelled) return;
+      if (idleWindow.requestIdleCallback) {
+        idleId = idleWindow.requestIdleCallback(() => {
+          if (!cancelled) setPlayerOn(true);
+        }, { timeout: 2200 });
+      } else {
+        timeoutId = window.setTimeout(() => {
+          if (!cancelled) setPlayerOn(true);
+        }, 1200);
       }
     }
 
+    // Wait until the reception photo has had a chance to paint.
+    frameId = window.requestAnimationFrame(() => {
+      frameId = window.requestAnimationFrame(schedulePlayer);
+    });
+
     return () => {
       cancelled = true;
-      playerRef.current = null;
-      player?.destroy();
+      window.cancelAnimationFrame(frameId);
+      if (idleId) idleWindow.cancelIdleCallback?.(idleId);
+      if (timeoutId) window.clearTimeout(timeoutId);
     };
   }, []);
+
+  useEffect(() => {
+    if (!playerOn) return;
+
+    function command(func: string) {
+      frameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func, args: [] }),
+        YOUTUBE_HOST,
+      );
+    }
+
+    function onMessage(event: MessageEvent) {
+      if (event.origin !== YOUTUBE_HOST) return;
+      let data: unknown = event.data;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      const state = readPlayerState(data);
+      if (state === 0) command("playVideo");
+      // Keep the reception photo visible until the video is actually playing.
+      if (state === 1) setReady(true);
+    }
+
+    function listen() {
+      frameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+        YOUTUBE_HOST,
+      );
+      command("mute");
+      command("playVideo");
+    }
+
+    window.addEventListener("message", onMessage);
+    const iframe = frameRef.current;
+    iframe?.addEventListener("load", listen);
+    const retry = window.setInterval(listen, 800);
+    const stopRetry = window.setTimeout(() => window.clearInterval(retry), 8000);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      iframe?.removeEventListener("load", listen);
+      window.clearInterval(retry);
+      window.clearTimeout(stopRetry);
+    };
+  }, [playerOn]);
 
   return (
     <section id="top" className="hero relative isolate min-h-[100dvh] overflow-hidden">
@@ -133,10 +142,19 @@ export function Hero() {
           alt="Reception at The Scissor Room"
           fill
           priority
+          sizes="100vw"
           className="kenburns object-cover"
         />
         <div className="hero-player" aria-hidden="true">
-          <div ref={hostRef} />
+          {playerOn ? (
+            <iframe
+              ref={frameRef}
+              src={`${YOUTUBE_HOST}/embed/${salon.heroVideoId}?autoplay=1&mute=1&loop=1&playlist=${salon.heroVideoId}&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1&origin=${window.location.origin}`}
+              title="Salon background video"
+              allow="autoplay; encrypted-media"
+              tabIndex={-1}
+            />
+          ) : null}
         </div>
         <div className="absolute inset-0" style={{ background: "var(--hero-overlay)" }} />
       </div>
