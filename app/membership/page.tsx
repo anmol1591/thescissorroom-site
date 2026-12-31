@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChatMount } from "@/components/ChatMount";
 import { PhoneLink } from "@/components/PhoneLink";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -131,9 +132,9 @@ export default function MembershipPage() {
               <a className="btn btn-ghost" href={`tel:${salon.phoneTel}`}>
                 Call {salon.phoneDisplay}
               </a>
-              <a className="btn btn-ghost" href="/#visit">
+              <Link className="btn btn-ghost" href="/#visit">
                 Visit the salon
-              </a>
+              </Link>
               <p className="text-sm text-[var(--muted)]">{salon.address}</p>
             </div>
           </div>

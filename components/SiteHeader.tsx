@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { salon } from "@/lib/salon";
 import { SiteLogo } from "./SiteLogo";
@@ -152,14 +153,14 @@ export function SiteHeader() {
   return (
     <header className={`site-header${overHero ? " over-hero" : ""}${scrolled ? " is-scrolled" : ""}${open ? " menu-open" : ""}`}>
       <div className="shell flex items-center justify-between gap-3 py-3">
-        <a
+        <Link
           href={onHome ? "#top" : "/"}
           className="site-logo-link"
           aria-label="The Scissor Room"
           onClick={onHome ? (event) => goToSection(event, "#top") : undefined}
         >
           <SiteLogo />
-        </a>
+        </Link>
         <div className="flex items-center gap-3">
           <ThemeToggle />
           <button
@@ -194,7 +195,7 @@ export function SiteHeader() {
             />
             <nav className="menu-panel" aria-label="Primary">
               {links.map((link, index) => (
-                <a
+                <Link
                   key={link.href}
                   href={link.href}
                   style={{
@@ -205,7 +206,7 @@ export function SiteHeader() {
                   onClick={(event) => goToSection(event, link.href)}
                 >
                   {link.label}
-                </a>
+                </Link>
               ))}
               <a
                 className="menu-call"
