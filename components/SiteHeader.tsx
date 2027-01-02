@@ -8,12 +8,15 @@ import { salon } from "@/lib/salon";
 import { SiteLogo } from "./SiteLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
-const sectionLinks = [
+const salonLinks = [
   { hash: "#top", label: "Home" },
   { hash: "#services", label: "Services" },
   { hash: "#aesthetics", label: "Aesthetics" },
   { hash: "#offers", label: "Offers" },
   { hash: "#clients", label: "Clients" },
+];
+
+const visitLinks = [
   { hash: "#book", label: "Book" },
   { hash: "#visit", label: "Visit" },
 ];
@@ -41,16 +44,36 @@ function restoreScroll(scrollY: number) {
   root.style.scrollBehavior = previous;
 }
 
+function sectionHref(onHome: boolean, hash: string) {
+  if (onHome) return hash;
+  return hash === "#top" ? "/" : `/${hash}`;
+}
+
 export function SiteHeader() {
   const pathname = usePathname() || "/";
   const onHome = pathname === "/";
-  const links = [
-    ...sectionLinks.map((link) => ({
-      href: onHome ? link.hash : link.hash === "#top" ? "/" : `/${link.hash}`,
-      label: link.label,
-    })),
-    { href: "/membership", label: "Membership" },
+  const groups = [
+    {
+      title: "Salon",
+      links: salonLinks.map((link) => ({
+        href: sectionHref(onHome, link.hash),
+        label: link.label,
+      })),
+    },
+    {
+      title: "Visit and learn",
+      links: [
+        ...visitLinks.map((link) => ({
+          href: sectionHref(onHome, link.hash),
+          label: link.label,
+        })),
+        { href: "/membership", label: "Membership" },
+        { href: "/academy", label: "Academy" },
+        { href: "/certification", label: "Certification" },
+      ],
+    },
   ];
+  const links = groups.flatMap((group) => group.links);
   const [open, setOpen] = useState(false);
   const [overHero, setOverHero] = useState(onHome);
   const [scrolled, setScrolled] = useState(false);
@@ -194,20 +217,30 @@ export function SiteHeader() {
               onClick={() => setOpen(false)}
             />
             <nav className="menu-panel" aria-label="Primary">
-              {links.map((link, index) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  style={{
-                    transitionDelay: open
-                      ? `${70 + index * 45}ms`
-                      : `${(links.length - index) * 28}ms`,
-                  }}
-                  onClick={(event) => goToSection(event, link.href)}
-                >
-                  {link.label}
-                </Link>
-              ))}
+              <div className="menu-groups">
+                {groups.map((group) => (
+                  <div key={group.title} className="menu-group">
+                    <p className="menu-group-title">{group.title}</p>
+                    {group.links.map((link) => {
+                      const index = links.findIndex((item) => item.href === link.href && item.label === link.label);
+                      return (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          style={{
+                            transitionDelay: open
+                              ? `${70 + index * 45}ms`
+                              : `${(links.length - index) * 28}ms`,
+                          }}
+                          onClick={(event) => goToSection(event, link.href)}
+                        >
+                          {link.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
               <a
                 className="menu-call"
                 href={`tel:${salon.phoneTel}`}

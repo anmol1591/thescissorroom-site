@@ -1489,10 +1489,11 @@ body.menu-open [data-testid="chat-window"] {
   position: absolute;
   top: calc(var(--header-height, 5.5rem) + 0.45rem);
   right: max(1.25rem, calc((100% - 1180px) / 2));
+  left: max(1.25rem, calc((100% - 1180px) / 2));
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: clamp(0.12rem, 0.7dvh, 0.35rem);
+  align-items: stretch;
+  gap: clamp(0.55rem, 1.4dvh, 0.9rem);
   max-height: calc(100dvh - var(--header-height, 5.5rem) - 0.9rem);
   padding: 0.15rem 0.1rem 0.55rem;
   overflow-x: hidden;
@@ -1501,11 +1502,35 @@ body.menu-open [data-testid="chat-window"] {
   background: transparent;
 }
 
+.menu-groups {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: clamp(0.08rem, 0.45dvh, 0.22rem);
+}
+
+.menu-group-title {
+  margin: 0 0 0.2rem;
+  color: var(--accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-align: right;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+  transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .menu-panel a {
   cursor: pointer;
   color: var(--text);
   font-family: var(--font-cormorant), serif;
-  font-size: clamp(2.4rem, min(6vw, 8dvh), 4.4rem);
+  font-size: clamp(1.7rem, min(7vw, 5.4dvh), 2.5rem);
   line-height: 1.12;
   text-align: right;
   text-shadow: 0 1px 10px color-mix(in srgb, var(--bg) 70%, transparent);
@@ -1515,7 +1540,8 @@ body.menu-open [data-testid="chat-window"] {
   will-change: transform, opacity;
 }
 
-.menu-layer.is-open .menu-panel a {
+.menu-layer.is-open .menu-panel a,
+.menu-layer.is-open .menu-group-title {
   opacity: 1;
   transform: none;
 }
@@ -1526,12 +1552,34 @@ body.menu-open [data-testid="chat-window"] {
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
 }
 
+.site-header.over-hero .menu-group-title,
+.menu-layer.over-hero .menu-group-title {
+  color: #f0d7a8;
+}
+
 .menu-call {
-  margin-top: clamp(0.35rem, 1.2dvh, 0.8rem);
+  align-self: flex-end;
+  margin-top: clamp(0.2rem, 0.8dvh, 0.5rem);
   font-family: var(--font-ubuntu), sans-serif !important;
   font-size: 0.95rem !important;
   line-height: 1.2 !important;
   letter-spacing: 0.04em;
+}
+
+@media (min-width: 760px) {
+  .menu-panel {
+    left: auto;
+    width: min(38rem, calc(100% - 2.5rem));
+  }
+
+  .menu-groups {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.6rem 2.2rem;
+  }
+
+  .menu-panel a {
+    font-size: clamp(1.85rem, min(3.2vw, 5dvh), 2.7rem);
+  }
 }
 
 .thankyou-dialog {
@@ -2288,6 +2336,184 @@ html[data-theme="light"] .thankyou-logo-dark {
     font-size: 0.72rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+  }
+}
+
+.academy-page,
+.certification-page,
+.menu-preview-page {
+  padding-top: var(--header-height, 5.5rem);
+  padding-bottom: 6.5rem;
+}
+
+.academy-hero {
+  padding: 3.5rem 0 1rem;
+}
+
+.academy-intro,
+.academy-contact,
+.cert-layout {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.academy-courses,
+.cert-docs {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.8rem;
+}
+
+.academy-course {
+  padding: 1.3rem;
+}
+
+.academy-course p:not(.membership-placeholder) {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+}
+
+.cert-doc {
+  min-height: 11rem;
+  padding: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 1rem;
+  background: var(--bg-elev);
+  color: var(--muted);
+}
+
+.cert-sheet {
+  padding: 1.5rem;
+  border-radius: 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 45%, var(--line));
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+}
+
+.cert-sheet h3 {
+  margin: 0.4rem 0 0.8rem;
+  font-size: 2.4rem;
+}
+
+.cert-sheet p {
+  margin: 0.25rem 0;
+  color: var(--muted);
+}
+
+.cert-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+}
+
+.cert-mark {
+  width: 6.4rem;
+  height: 6.4rem;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 0.15rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.menu-preview-stage {
+  min-height: 70dvh;
+  padding: 3rem 0;
+}
+
+.menu-preview-page .site-header {
+  z-index: 50;
+}
+
+.menu-preview-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+.menu-preview-dismiss {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+}
+
+.menu-preview-panel {
+  position: absolute;
+  top: calc(var(--header-height, 5.5rem) + 0.6rem);
+  right: max(1rem, calc((100% - 1180px) / 2));
+  left: max(1rem, calc((100% - 1180px) / 2));
+  display: grid;
+  gap: 1.2rem;
+  max-height: calc(100dvh - var(--header-height, 5.5rem) - 1.4rem);
+  overflow: auto;
+  padding: 1.1rem 1.2rem 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+}
+
+.menu-preview-group {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.menu-preview-group p {
+  margin: 0 0 0.35rem;
+  color: var(--accent);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.menu-preview-group a {
+  color: var(--text);
+  font-family: var(--font-cormorant), serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+.menu-preview-call {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+@media (min-width: 760px) {
+  .academy-intro,
+  .academy-contact,
+  .cert-layout {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .academy-courses,
+  .cert-docs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .menu-preview-panel {
+    left: auto;
+    width: min(42rem, calc(100% - 2rem));
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .menu-preview-call {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 759px) {
+  .academy-courses,
+  .cert-docs {
+    grid-template-columns: 1fr;
   }
 }
 
