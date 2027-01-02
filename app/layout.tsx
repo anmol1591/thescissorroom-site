@@ -32,6 +32,12 @@ export default function RootLayout({
         className={`${ubuntu.variable} ${cormorant.variable} antialiased`}
         suppressHydrationWarning
       >
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{var stored=localStorage.getItem("scissor-theme");document.documentElement.setAttribute("data-theme",stored==="light"?"light":"dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();',
+          }}
+        />
         {children}
         <ContentProtection />
       </body>
