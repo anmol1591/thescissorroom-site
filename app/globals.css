@@ -1292,13 +1292,6 @@ textarea:focus {
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
 }
 
-html[data-theme="dark"] .site-header.over-hero {
-  background: rgba(11, 12, 14, 0.9);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 1px 0 rgba(244, 239, 230, 0.12);
-}
-
 .site-header.menu-open {
   z-index: 60;
 }
@@ -1337,7 +1330,6 @@ html[data-theme="light"] .site-header.over-hero.menu-open .site-logo-dark {
 }
 
 html[data-theme="light"] .site-header.over-hero.menu-open {
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
   color: var(--text);
   text-shadow: none;
 }
@@ -1580,8 +1572,11 @@ body.menu-open [data-testid="chat-window"] {
 }
 
 .site-header.over-hero .menu-group-title,
-.menu-layer.over-hero .menu-group-title {
-  color: #f0d7a8;
+.menu-layer.over-hero .menu-group-title,
+html[data-theme="dark"] .menu-group-title,
+html[data-theme="dark"] .menu-layer.over-hero .menu-group-title,
+html[data-theme="dark"] .site-header.over-hero .menu-group-title {
+  color: #3ec6f0;
 }
 
 html[data-theme="light"] .menu-panel a,

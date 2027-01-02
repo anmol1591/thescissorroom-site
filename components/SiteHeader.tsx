@@ -109,8 +109,8 @@ export function SiteHeader() {
   useEffect(() => {
     function onScroll() {
       if (document.documentElement.classList.contains("menu-locked")) return;
-      setOverHero(onHome && window.scrollY < window.innerHeight * 0.72);
-      setScrolled(!onHome || window.scrollY > window.innerHeight - 72);
+      setOverHero(onHome && window.scrollY < 100);
+      setScrolled(window.scrollY >= 100);
     }
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
